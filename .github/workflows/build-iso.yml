@@ -43,10 +43,14 @@ jobs:
       - name: Build ISO with mkarchiso
         run: |
           echo "=== Building ISO ==="
+          # mkarchiso expects the profile directory as argument
+          # The profile is the current directory (where profiledef.sh is)
           mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
-          echo "=== Build complete ==="
+          EXIT_CODE=${PIPESTATUS[0]}
+          echo "=== Build complete (exit code: $EXIT_CODE) ==="
           echo "Output files:"
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
+          exit $EXIT_CODE
       
       - name: Find and copy ISO to workspace
         if: always()
