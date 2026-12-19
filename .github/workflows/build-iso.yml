@@ -19,21 +19,19 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Install archiso dependencies on ubuntu
+      - name: Install archiso in ubuntu
         run: |
           sudo apt-get update
           sudo apt-get install -y arch-install-scripts dosfstools e2fsprogs btrfs-progs squashfs-tools libisoburn
-          # Install archiso from source
           git clone https://gitlab.archlinux.org/archlinux/archiso.git /tmp/archiso
           cd /tmp/archiso
           sudo make install
       
       - name: Build ISO with mkarchiso
         run: |
-          echo "=== Building ISO ==="
           mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
-          echo "=== Build complete (exit code: ${PIPESTATUS[0]}) ==="
-          ls -lh /tmp/micarch-out/ || true
+          echo "=== Build complete ==="
+          ls -lh /tmp/micarch-out/
       
       - name: Copy ISO to workspace
         if: always()
