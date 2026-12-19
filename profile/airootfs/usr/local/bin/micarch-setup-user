@@ -1,0 +1,83 @@
+#!/bin/bash
+# MICArch live user setup script
+# Runs on first boot to create the live user
+
+set -euo pipefail
+
+USERNAME="micarch"
+PASSWORD="micarch"
+GROUPS="wheel,network,video,audio,storage,optical,power,lp,scanner,log,sys,adm"
+
+# Create user if doesn't exist
+if ! id "$USERNAME" &>/dev/null; then
+    useradd -m -G "$GROUPS" -s /bin/fish "$USERNAME"
+    echo "$USERNAME:$PASSWORD" | chpasswd
+    echo "Created user: $USERNAME"
+fi
+
+# Ensure home directory permissions
+chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
+
+# Create autologin for tty1 (for live session)
+mkdir -p /etc/systemd/system/getty@tty1.service.d
+cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf << EOF
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
+EOF
+
+# Enable graphical target by default
+systemctl set-default graphical.target
+
+# Enable services
+systemctl enable NetworkManager.service
+systemctl enable systemd-resolved.service
+systemctl enable systemd-timesyncd.service
+systemctl enable fstrim.timer
+systemctl enable paccache.timer
+systemctl enable tlp.service
+systemctl enable bluetooth.service
+systemctl enable cups.service
+systemctl enable sshd.service
+systemctl enable firewalld.service
+systemctl enable accounts-daemon.service
+systemctl enable upower.service
+
+# Disable services not needed in live session
+systemctl disable systemd-rfkill.service 2>/dev/null || true
+systemctl disable systemd-rfkill.socket 2>/dev/null || true
+
+# Set hostname
+echo "micarch" > /etc/hostname
+
+# Configure hosts
+cat > /etc/hosts << EOF
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   micarch.localdomain micarch
+EOF
+
+# Set locale
+echo "LANG=en_US.UTF-8" > /etc/locale.conf
+echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen
+locale-gen
+
+# Set keymap
+echo "KEYMAP=us" > /etc/vconsole.conf
+
+# Set timezone
+ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+
+# Update font cache
+fc-cache -f
+
+# Update icon cache
+gtk-update-icon-cache -f /usr/share/icons/Adwaita 2>/dev/null || true
+
+# Update desktop database
+update-desktop-database /usr/share/applications 2>/dev/null || true
+
+# Update MIME database
+update-mime-database /usr/share/mime 2>/dev/null || true
+
+echo "MICArch user setup complete"
