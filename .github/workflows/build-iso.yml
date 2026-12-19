@@ -58,15 +58,27 @@ jobs:
               fi
               makepkg -s --noconfirm --needed
             " || {
-              echo "WARNING: Failed to build $pkg, continuing..."
-              continue
+              echo "ERROR: Failed to build $pkg"
+              exit 1
             }
             
             cd "/tmp/aur-build/$pkg"
-            pacman -U --noconfirm *.pkg.tar.zst 2>/dev/null || {
-              echo "WARNING: Failed to install $pkg, continuing..."
+            echo "=== Installing $pkg ==="
+            pacman -U --noconfirm *.pkg.tar.zst || {
+              echo "ERROR: Failed to install $pkg"
+              exit 1
             }
+            echo "=== $pkg installed successfully ==="
           done
+      
+      - name: Verify AUR packages installed
+        run: |
+          echo "=== Checking installed AUR packages ==="
+          pacman -Q niri-git dux-git grimblast-git swaylock-effects-git || {
+            echo "ERROR: Some AUR packages not found"
+            exit 1
+          }
+          echo "=== All AUR packages verified ==="
       
       - name: Build ISO with mkarchiso
         run: |
@@ -89,6 +101,10 @@ jobs:
             ls -lh /github/workspace/out/
           else
             echo "ERROR: No ISO found"
+            echo "=== Checking /tmp/micarch-out ==="
+            ls -la /tmp/micarch-out/
+            echo "=== Checking /tmp/micarch-work ==="
+            ls -la /tmp/micarch-work/
             exit 1
           fi
       
