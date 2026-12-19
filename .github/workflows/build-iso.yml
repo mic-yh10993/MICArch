@@ -22,7 +22,7 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Install archiso + build deps
+      - name: Install archiso + build deps + coreutils
         run: |
           pacman -Sy --noconfirm archiso git base-devel coreutils util-linux
       
@@ -42,9 +42,10 @@ jobs:
           useradd -m -s /bin/bash aurbuilder
           echo "aurbuilder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/aurbuilder
       
-      - name: Build AUR packages (niri, dux, etc.)
+      - name: Build AUR packages (only truly AUR ones)
         run: |
           mkdir -p /tmp/aur-build
+          chown -R aurbuilder:aurbuilder /tmp/aur-build
           cd /tmp/aur-build
           
           AUR_PACKAGES=(
@@ -52,10 +53,6 @@ jobs:
             "dux-git"
             "grimblast-git"
             "swaylock-effects-git"
-            "wlogout"
-            "fuzzel"
-            "wlr-randr"
-            "wlrctl"
           )
           
           for pkg in "${AUR_PACKAGES[@]}"; do
@@ -92,10 +89,11 @@ jobs:
           echo "=== profiledef.sh ==="
           cat /github/workspace/profiledef.sh
       
-      - name: Build ISO with mkarchiso (explicit profile path)
+      - name: Build ISO with mkarchiso (explicit profile path, ensure dirs exist)
         run: |
-          echo "=== Building ISO from /github/workspace ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
+          mkdir -p /tmp/micarch-work /tmp/micarch-out
+          echo "=== Building ISO from $(pwd) ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "$(pwd)" 2>&1 | tee /tmp/mkarchiso.log
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
