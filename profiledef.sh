@@ -3,6 +3,9 @@
 # MICArch profile definition for archiso
 # Lightweight Arch-based OS with Niri + Dux (ChromeOS-style)
 
+# Get the script directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Profile name
 profile_name="MICArch"
 
