@@ -26,10 +26,30 @@ jobs:
         run: |
           pacman -Sy --noconfirm archiso git base-devel
       
+      - name: Debug - Check workspace
+        run: |
+          echo "=== PWD ==="
+          pwd
+          echo "=== GITHUB_WORKSPACE ==="
+          echo "$GITHUB_WORKSPACE"
+          echo "=== ls /github ==="
+          ls -la /github/ 2>/dev/null || echo "No /github"
+          echo "=== ls /github/workspace ==="
+          ls -la /github/workspace/ 2>/dev/null || echo "No /github/workspace"
+          echo "=== Find profiledef.sh ==="
+          find / -name "profiledef.sh" 2>/dev/null | head -5
+      
       - name: Build ISO with mkarchiso
         run: |
-          echo "=== Building ISO from /github/workspace ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
+          echo "=== Building ISO ==="
+          # Find the profile directory
+          PROFILE_DIR=$(find / -name "profiledef.sh" -type f 2>/dev/null | head -1 | xargs dirname)
+          if [ -z "$PROFILE_DIR" ]; then
+            echo "ERROR: Could not find profiledef.sh"
+            exit 1
+          fi
+          echo "Found profile at: $PROFILE_DIR"
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "$PROFILE_DIR" 2>&1 | tee /tmp/mkarchiso.log
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           echo "Output files:"
