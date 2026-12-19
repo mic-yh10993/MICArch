@@ -9,6 +9,9 @@ jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
     timeout-minutes: 180
     permissions:
       contents: read
@@ -19,13 +22,9 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Install archiso in ubuntu
+      - name: Install archiso + build deps
         run: |
-          sudo apt-get update
-          sudo apt-get install -y arch-install-scripts dosfstools e2fsprogs btrfs-progs squashfs-tools libisoburn
-          git clone https://gitlab.archlinux.org/archlinux/archiso.git /tmp/archiso
-          cd /tmp/archiso
-          sudo make install
+          pacman -Sy --noconfirm archiso git base-devel
       
       - name: Build ISO with mkarchiso
         run: |
@@ -37,7 +36,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ./out
-          cp /tmp/micarch-out/*.iso ./out/ 2>/dev/null || true
+          find /tmp/micarch-out -name "*.iso" -type f | head -1 | xargs -I{} cp {} ./out/
           ls -lh ./out/
       
       - name: Upload build log
