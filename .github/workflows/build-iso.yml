@@ -22,6 +22,10 @@ jobs:
         with:
           fetch-depth: 0
       
+      - name: Install archiso + build deps
+        run: |
+          pacman -Sy --noconfirm archiso git base-devel coreutils util-linux
+      
       - name: Disk space check (pre-build)
         run: |
           echo "=== Disk space before build ==="
@@ -32,10 +36,6 @@ jobs:
           echo ""
           echo "=== Clean temp files ==="
           rm -rf /tmp/micarch-work /tmp/micarch-out /tmp/aur-build 2>/dev/null || true
-      
-      - name: Install archiso + build deps
-        run: |
-          pacman -Sy --noconfirm archiso git base-devel
       
       - name: Create build user for AUR packages
         run: |
