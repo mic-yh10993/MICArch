@@ -15,13 +15,13 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-    
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          repository-path: /github/workspace
+          path: workspace
       
       - name: Install archiso + build deps
         run: |
@@ -63,56 +63,42 @@ jobs:
               continue
             }
             
-            # Install the built package
             cd "/tmp/aur-build/$pkg"
             pacman -U --noconfirm *.pkg.tar.zst 2>/dev/null || {
               echo "WARNING: Failed to install $pkg, continuing..."
             }
           done
       
-      - name: Debug - Show profile structure
+      - name: Verify profile structure
         run: |
           echo "=== PWD ==="
           pwd
-          echo "=== Profile location ==="
-          ls -la /github/workspace/
-          echo "=== profiledef.sh content (first 20 lines) ==="
-          head -20 /github/workspace/profiledef.sh
-          echo "=== packages.x86_64 content (first 10 lines) ==="
-          head -10 /github/workspace/packages.x86_64
+          echo "=== Workspace listing ==="
+          ls -la /github/workspace/workspace/
+          echo "=== profiledef.sh (first 20 lines) ==="
+          head -20 /github/workspace/workspace/profiledef.sh
       
       - name: Build ISO with mkarchiso
         run: |
           mkdir -p /tmp/micarch-work /tmp/micarch-out
-          cd /github/workspace
-          echo "=== Building ISO from $(pwd) ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "$(pwd)" 2>&1 | tee /tmp/mkarchiso.log
+          echo "=== Building ISO from /github/workspace/workspace ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/workspace 2>&1 | tee /tmp/mkarchiso.log
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
           exit $EXIT_CODE
       
-      - name: Debug - Check ISO existence
+      - name: Copy ISO to artifacts dir
         if: always()
         run: |
-          echo "=== Check output directory ==="
-          ls -lh /tmp/micarch-out/ 2>/dev/null || echo "Output dir does not exist"
-          echo "=== Check workspace out directory ==="
-          ls -lh ./out/ 2>/dev/null || echo "out dir does not exist"
-      
-      - name: Copy ISO to workspace
-        if: always()
-        run: |
-          mkdir -p ./out
+          mkdir -p /github/workspace/out
           ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
-            cp "$ISO_FILE" ./out/
-            ls -lh ./out/
+            cp "$ISO_FILE" /github/workspace/out/
+            ls -lh /github/workspace/out/
           else
-            echo "ERROR: No ISO file found in /tmp/micarch-out!"
-            echo "=== Searching for any .iso files ==="
-            find /tmp -name "*.iso" -type f 2>/dev/null || echo "No ISO files found anywhere"
+            echo "ERROR: No ISO found"
             exit 1
           fi
       
@@ -128,7 +114,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MICArch-ISO-${{ github.run_number }}-${{ github.sha }}
-          path: ./out/*.iso
+          name: MICArch-ISO-${{ github.run_number }}
+          path: /github/workspace/out/*.iso
           retention-days: 30
           compression-level: 1
