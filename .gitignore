@@ -1,0 +1,61 @@
+# QwenPaw runtime state
+*.db
+*.db-shm
+*.db-wal
+*.lock
+*.pid
+*.sock
+
+# Credentials and secrets
+credentials.yaml
+*.key
+*.pem
+.env
+.env.local
+*.secret
+
+# History and logs
+history.db*
+transcript_catalog.db*
+transcripts/
+inbox_events.json
+inbox_traces/
+tool_results/
+channel_state/
+checkpoints/
+jobs_history/
+
+# Memory (auto-generated)
+mem_agent/
+mem_metadata/
+mem_session/
+memory/
+digest/
+
+# Media
+media/
+
+# Node modules
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+
+# Build
+dist/
+build/
+*.egg-info/
