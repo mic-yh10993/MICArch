@@ -22,7 +22,18 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Update archlinux and install archiso + build deps
+      - name: Disk space check (pre-build)
+        run: |
+          echo "=== Disk space before build ==="
+          df -h /
+          echo ""
+          echo "=== Workspace size ==="
+          du -sh /github/workspace
+          echo ""
+          echo "=== Clean temp files ==="
+          rm -rf /tmp/micarch-work /tmp/micarch-out /tmp/aur-build 2>/dev/null || true
+      
+      - name: Install archiso + build deps
         run: |
           pacman -Sy --noconfirm archiso git base-devel
       
@@ -74,31 +85,45 @@ jobs:
       
       - name: Debug - Show profile structure
         run: |
-          echo "=== Repository structure ==="
-          find . -type f | head -50
-          echo ""
-          echo "=== Root directory ==="
-          ls -la ./
-          echo ""
+          echo "=== PWD ==="
+          pwd
+          echo "=== Profile location ==="
+          ls -la /github/workspace/
           echo "=== profiledef.sh ==="
-          cat ./profiledef.sh
-          echo ""
-          echo "=== packages.x86_64 ==="
-          cat ./packages.x86_64
+          cat /github/workspace/profiledef.sh
       
-      - name: Build ISO with mkarchiso (with verbose output)
+      - name: Build ISO with mkarchiso (explicit profile path)
         run: |
-          echo "=== Building ISO ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
-          echo "=== Build complete (exit code: ${PIPESTATUS[0]}) ==="
-          ls -lh /tmp/micarch-out/ || true
-          cat /tmp/mkarchiso.log
+          echo "=== Building ISO from /github/workspace ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          echo "=== Build complete (exit code: $EXIT_CODE) ==="
+          ls -lh /tmp/micarch-out/ || echo "No files in output directory"
+          exit $EXIT_CODE
+      
+      - name: Disk space check (post-build)
+        if: always()
+        run: |
+          echo "=== Disk space after build ==="
+          df -h /
+          echo ""
+          echo "=== Output directory ==="
+          ls -lh /tmp/micarch-out/ 2>/dev/null || echo "No output directory"
       
       - name: Copy ISO to workspace
         if: always()
         run: |
           mkdir -p ./out
-          cp /tmp/micarch-out/*.iso ./out/ 2>/dev/null || true
+          ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
+          if [ -n "$ISO_FILE" ]; then
+            echo "Found ISO: $ISO_FILE"
+            cp "$ISO_FILE" ./out/
+            ls -lh ./out/
+          else
+            echo "ERROR: No ISO file found in /tmp/micarch-out!"
+            ls -la /tmp/micarch-out/ 2>/dev/null || echo "Directory does not exist"
+            exit 1
+          fi
       
       - name: Upload build log
         if: always()
