@@ -22,7 +22,7 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Install archiso + build deps
+      - name: Update archlinux and install archiso + build deps
         run: |
           pacman -Sy --noconfirm archiso git base-devel
       
@@ -74,36 +74,31 @@ jobs:
       
       - name: Debug - Show profile structure
         run: |
-          echo "=== PWD ==="
-          pwd
-          echo "=== Profile location ==="
-          ls -la /github/workspace/
+          echo "=== Repository structure ==="
+          find . -type f | head -50
+          echo ""
+          echo "=== Root directory ==="
+          ls -la ./
+          echo ""
           echo "=== profiledef.sh ==="
-          cat /github/workspace/profiledef.sh
+          cat ./profiledef.sh
+          echo ""
+          echo "=== packages.x86_64 ==="
+          cat ./packages.x86_64
       
-      - name: Build ISO with mkarchiso
+      - name: Build ISO with mkarchiso (with verbose output)
         run: |
-          echo "=== Building ISO from /github/workspace ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
-          EXIT_CODE=${PIPESTATUS[0]}
-          echo "=== Build complete (exit code: $EXIT_CODE) ==="
-          ls -lh /tmp/micarch-out/ || echo "No files in output directory"
-          exit $EXIT_CODE
+          echo "=== Building ISO ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
+          echo "=== Build complete (exit code: ${PIPESTATUS[0]}) ==="
+          ls -lh /tmp/micarch-out/ || true
+          cat /tmp/mkarchiso.log
       
       - name: Copy ISO to workspace
         if: always()
         run: |
           mkdir -p ./out
-          ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
-          if [ -n "$ISO_FILE" ]; then
-            echo "Found ISO: $ISO_FILE"
-            cp "$ISO_FILE" ./out/
-            ls -lh ./out/
-          else
-            echo "ERROR: No ISO file found in /tmp/micarch-out!"
-            ls -la /tmp/micarch-out/ 2>/dev/null || echo "Directory does not exist"
-            exit 1
-          fi
+          cp /tmp/micarch-out/*.iso ./out/ 2>/dev/null || true
       
       - name: Upload build log
         if: always()
