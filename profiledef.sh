@@ -28,14 +28,14 @@ iso_application="MICArch Live/Install CD"
 # bios.syslinux.mbr, bios.syslinux.eltorito, uefi-x64.systemd-boot.esp, uefi-x64.grub.esp, uefi-x64.grub.eltorito
 bootmodes=('bios.syslinux.mbr' 'bios.syslinux.eltorito' 'uefi-x64.systemd-boot.esp' 'uefi-x64.grub.esp' 'uefi-x64.grub.eltorito')
 
-# Packages to install (from packages.x86_64/packages)
+# Packages to install (from packages.x86_64)
 packages=()
 
 # Read packages from file
 while IFS= read -r line; do
     [[ -z "$line" || "$line" =~ ^# ]] && continue
     packages+=("$line")
-done < "${SCRIPT_DIR}/packages.x86_64/packages"
+done < "${SCRIPT_DIR}/packages.x86_64"
 
 # Files to copy to airootfs (overlay)
 # These are handled by the airootfs directory structure
@@ -54,6 +54,7 @@ enable_services=(
     'firewalld.service'
     'accounts-daemon.service'
     'upower.service'
+    'micarch-setup-user.service'
 )
 
 # Systemd services to disable

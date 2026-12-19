@@ -19,6 +19,9 @@ jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
     timeout-minutes: 180
     
     steps:
@@ -27,53 +30,32 @@ jobs:
         with:
           fetch-depth: 0
       
+      - name: Update archlinux and install archiso
+        run: |
+          pacman -Sy --noconfirm archiso git base-devel
+      
       - name: Debug - Show profile structure
         run: |
           echo "=== Repository structure ==="
-          find . -type f -name "*.sh" -o -name "*.kdl" -o -name "*.toml" -o -name "*.conf" -o -name "packages" | head -50
+          find . -type f -name "*.sh" -o -name "*.kdl" -o -name "*.toml" -o -name "*.conf" -o -name "packages.x86_64" | head -50
           echo ""
-          echo "=== Profile directory ==="
-          ls -la ./profile/
+          echo "=== Root directory ==="
+          ls -la ./
           echo ""
           echo "=== airootfs structure ==="
-          find ./profile/airootfs -type f | head -50
+          find ./airootfs -type f | head -50
       
-      - name: Debug - Check profiledef.sh
+      - name: Build ISO with mkarchiso
         run: |
-          echo "=== profiledef.sh ==="
-          cat ./profile/profiledef.sh
+          echo "=== Building ISO ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out .
+          echo "=== Build complete ==="
+          ls -lh /tmp/micarch-out/
       
-      - name: Debug - Check packages
+      - name: Copy ISO to workspace
         run: |
-          echo "=== packages.x86_64/packages ==="
-          cat ./profile/packages.x86_64/packages
-      
-      - name: Set up archiso build
-        uses: coderadu/actions-mkarchiso@v1
-        with:
-          # Profile directory relative to repo root
-          profile: ./profile
-          # Output directory for ISO
-          out-dir: ./out
-          # Working directory for build (will be created)
-          work-dir: ./work
-          # Architecture
-          arch: x86_64
-          # Package cache directory (speeds up builds)
-          pkg-cache-dir: ./pkg-cache
-          # GPG key for signing (optional, leave empty for no signing)
-          gpg-key: ''
-          # Additional packages to install in build environment
-          build-packages: 'archiso git base-devel'
-          # Run custom script before build
-          pre-build-script: |
-            echo "=== Pre-build setup ==="
-            # Ensure profile directory has correct permissions
-            chmod +x ./profile/airootfs/usr/lib/archiso/micarch-build.sh
-            chmod +x ./profile/airootfs/usr/local/bin/micarch-*
-            # Show profile structure
-            echo "Profile structure:"
-            find ./profile -type f | head -50
+          mkdir -p ./out
+          cp /tmp/micarch-out/*.iso ./out/
       
       - name: Debug - Show build output
         if: always()
@@ -82,7 +64,7 @@ jobs:
           ls -la ./out/ 2>/dev/null || echo "No out directory"
           echo ""
           echo "=== Work directory ==="
-          ls -la ./work/ 2>/dev/null | head -20 || echo "No work directory"
+          ls -la /tmp/micarch-work/ 2>/dev/null | head -20 || echo "No work directory"
       
       - name: Upload ISO artifact
         if: always()
@@ -98,7 +80,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MICArch-Logs-${{ github.run_number }}
-          path: ./work/
+          path: /tmp/micarch-work/
           retention-days: 7
       
       - name: Show ISO info
