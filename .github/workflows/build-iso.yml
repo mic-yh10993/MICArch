@@ -68,18 +68,16 @@ jobs:
             }
           done
       
-      - name: Debug - Check workspace content
+      - name: Debug - Verify workspace exists
         run: |
           echo "=== PWD ==="
           pwd
-          echo "=== GITHUB_WORKSPACE env ==="
-          echo $GITHUB_WORKSPACE
-          echo "=== Workspace listing ==="
+          echo "=== GitHub workspace root ==="
           ls -la /github/workspace/
-          echo "=== Check specific files ==="
-          test -f /github/workspace/profiledef.sh && echo "profiledef.sh EXISTS" || echo "profiledef.sh MISSING"
-          test -f /github/workspace/packages.x86_64 && echo "packages.x86_64 EXISTS" || echo "packages.x86_64 MISSING"
-          test -f /github/workspace/profiledef.sh && head -5 /github/workspace/profiledef.sh || echo "Cannot read profiledef.sh"
+          echo "=== Checking workspace is not empty ==="
+          test -d /github/workspace && echo "workspace dir EXISTS" || echo "workspace dir MISSING"
+          echo "=== Listing first 20 items ==="
+          ls /github/workspace/ | head -20 || echo "Cannot list workspace"
       
       - name: Build ISO with mkarchiso
         run: |
