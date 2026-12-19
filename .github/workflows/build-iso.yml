@@ -9,6 +9,9 @@ jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
     timeout-minutes: 180
     permissions:
       contents: read
@@ -19,16 +22,9 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Install archiso in ubuntu
+      - name: Update archlinux and install archiso
         run: |
-          # Install archiso dependencies
-          sudo apt-get update
-          sudo apt-get install -y arch-install-scripts dosfstools e2fsprogs btrfs-progs squashfs-tools libisoburn
-          
-          # Try to install archiso from source or use mkarchiso directly
-          git clone https://gitlab.archlinux.org/archlinux/archiso.git /tmp/archiso
-          cd /tmp/archiso
-          sudo make install
+          pacman -Sy --noconfirm archiso git base-devel
       
       - name: Debug - Show profile structure
         run: |
