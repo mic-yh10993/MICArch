@@ -68,16 +68,18 @@ jobs:
             }
           done
       
-      - name: Verify profile structure
+      - name: Debug - Check workspace content
         run: |
           echo "=== PWD ==="
           pwd
-          echo "=== GitHub workspace ==="
+          echo "=== GITHUB_WORKSPACE env ==="
+          echo $GITHUB_WORKSPACE
+          echo "=== Workspace listing ==="
           ls -la /github/workspace/
-          echo "=== profiledef.sh ==="
-          cat /github/workspace/profiledef.sh
-          echo "=== packages.x86_64 ==="
-          cat /github/workspace/packages.x86_64
+          echo "=== Check specific files ==="
+          test -f /github/workspace/profiledef.sh && echo "profiledef.sh EXISTS" || echo "profiledef.sh MISSING"
+          test -f /github/workspace/packages.x86_64 && echo "packages.x86_64 EXISTS" || echo "packages.x86_64 MISSING"
+          test -f /github/workspace/profiledef.sh && head -5 /github/workspace/profiledef.sh || echo "Cannot read profiledef.sh"
       
       - name: Build ISO with mkarchiso
         run: |
