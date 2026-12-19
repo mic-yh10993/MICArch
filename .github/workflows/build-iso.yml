@@ -79,18 +79,34 @@ jobs:
           echo ""
           echo "=== Root directory ==="
           ls -la ./
+          echo ""
+          echo "=== profiledef.sh ==="
+          cat ./profiledef.sh
+          echo ""
+          echo "=== packages.x86_64 ==="
+          cat ./packages.x86_64
       
-      - name: Build ISO with mkarchiso
+      - name: Build ISO with mkarchiso (with verbose output)
         run: |
           echo "=== Building ISO ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out .
-          echo "=== Build complete ==="
-          ls -lh /tmp/micarch-out/
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
+          echo "=== Build complete (exit code: ${PIPESTATUS[0]}) ==="
+          ls -lh /tmp/micarch-out/ || true
+          cat /tmp/mkarchiso.log
       
       - name: Copy ISO to workspace
+        if: always()
         run: |
           mkdir -p ./out
-          cp /tmp/micarch-out/*.iso ./out/
+          cp /tmp/micarch-out/*.iso ./out/ 2>/dev/null || true
+      
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-BuildLog-${{ github.run_number }}
+          path: /tmp/mkarchiso.log
+          retention-days: 30
       
       - name: Upload ISO artifact
         if: always()
