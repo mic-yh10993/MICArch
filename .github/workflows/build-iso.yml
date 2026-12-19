@@ -19,13 +19,34 @@ jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      
+      - name: Debug - Show profile structure
+        run: |
+          echo "=== Repository structure ==="
+          find . -type f -name "*.sh" -o -name "*.kdl" -o -name "*.toml" -o -name "*.conf" -o -name "packages" | head -50
+          echo ""
+          echo "=== Profile directory ==="
+          ls -la ./profile/
+          echo ""
+          echo "=== airootfs structure ==="
+          find ./profile/airootfs -type f | head -50
+      
+      - name: Debug - Check profiledef.sh
+        run: |
+          echo "=== profiledef.sh ==="
+          cat ./profile/profiledef.sh
+      
+      - name: Debug - Check packages
+        run: |
+          echo "=== packages.x86_64/packages ==="
+          cat ./profile/packages.x86_64/packages
       
       - name: Set up archiso build
         uses: coderadu/actions-mkarchiso@v1
@@ -53,6 +74,15 @@ jobs:
             # Show profile structure
             echo "Profile structure:"
             find ./profile -type f | head -50
+      
+      - name: Debug - Show build output
+        if: always()
+        run: |
+          echo "=== Build output directory ==="
+          ls -la ./out/ 2>/dev/null || echo "No out directory"
+          echo ""
+          echo "=== Work directory ==="
+          ls -la ./work/ 2>/dev/null | head -20 || echo "No work directory"
       
       - name: Upload ISO artifact
         if: always()
