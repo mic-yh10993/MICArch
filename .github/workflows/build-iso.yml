@@ -12,7 +12,6 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-      upload-artifact: write
     
     steps:
       - name: Checkout repository
