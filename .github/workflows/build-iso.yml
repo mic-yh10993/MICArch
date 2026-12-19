@@ -22,30 +22,18 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Update archlinux and install archiso
+      - name: Install archiso in container
         run: |
           pacman -Sy --noconfirm archiso git base-devel
       
-      - name: Debug - Show environment
-        run: |
-          echo "=== PWD ==="
-          pwd
-          echo "=== Profile location ==="
-          ls -la /github/workspace/
-          echo "=== profiledef.sh ==="
-          cat /github/workspace/profiledef.sh
-          echo "=== packages.x86_64 ==="
-          cat /github/workspace/packages.x86_64
-      
       - name: Build ISO with mkarchiso
         run: |
-          echo "=== Building ISO ==="
-          # Use explicit path to profile
+          echo "=== Building ISO from /github/workspace ==="
           mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           echo "Output files:"
-          ls -lh /tmp/micarch-out/ || echo "No files in output directory"
+          ls -lh /tmp/micarch-out/ 2>/dev/null || echo "No files in output directory"
           exit $EXIT_CODE
       
       - name: Find and copy ISO to workspace
