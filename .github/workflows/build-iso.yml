@@ -26,26 +26,22 @@ jobs:
         run: |
           pacman -Sy --noconfirm archiso git base-devel
       
-      - name: Debug - Show profile structure
+      - name: Debug - Show environment
         run: |
-          echo "=== Repository structure ==="
-          find . -type f | head -50
-          echo ""
-          echo "=== Root directory ==="
-          ls -la ./
-          echo ""
+          echo "=== PWD ==="
+          pwd
+          echo "=== Profile location ==="
+          ls -la /github/workspace/
           echo "=== profiledef.sh ==="
-          cat ./profiledef.sh
-          echo ""
+          cat /github/workspace/profiledef.sh
           echo "=== packages.x86_64 ==="
-          cat ./packages.x86_64
+          cat /github/workspace/packages.x86_64
       
       - name: Build ISO with mkarchiso
         run: |
           echo "=== Building ISO ==="
-          # mkarchiso expects the profile directory as argument
-          # The profile is the current directory (where profiledef.sh is)
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
+          # Use explicit path to profile
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           echo "Output files:"
