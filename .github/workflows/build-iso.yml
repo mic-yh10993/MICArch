@@ -21,7 +21,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          path: workspace
       
       - name: Install archiso + build deps
         run: |
@@ -73,16 +72,18 @@ jobs:
         run: |
           echo "=== PWD ==="
           pwd
-          echo "=== Workspace listing ==="
-          ls -la /github/workspace/workspace/
-          echo "=== profiledef.sh (first 20 lines) ==="
-          head -20 /github/workspace/workspace/profiledef.sh
+          echo "=== GitHub workspace ==="
+          ls -la /github/workspace/
+          echo "=== profiledef.sh ==="
+          cat /github/workspace/profiledef.sh
+          echo "=== packages.x86_64 ==="
+          cat /github/workspace/packages.x86_64
       
       - name: Build ISO with mkarchiso
         run: |
           mkdir -p /tmp/micarch-work /tmp/micarch-out
-          echo "=== Building ISO from /github/workspace/workspace ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/workspace 2>&1 | tee /tmp/mkarchiso.log
+          echo "=== Building ISO from /github/workspace ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
