@@ -91,14 +91,25 @@ jobs:
           echo "=== Building ISO ==="
           mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
           echo "=== Build complete (exit code: ${PIPESTATUS[0]}) ==="
-          ls -lh /tmp/micarch-out/ || true
+          echo "=== Output directory ==="
+          ls -lh /tmp/micarch-out/
           cat /tmp/mkarchiso.log
       
-      - name: Copy ISO to workspace
+      - name: Find and copy ISO to workspace
         if: always()
         run: |
           mkdir -p ./out
-          cp /tmp/micarch-out/*.iso ./out/ 2>/dev/null || true
+          # Find ISO in possible locations
+          ISO_FILE=$(find /tmp/micarch-out -name "*.iso" 2>/dev/null | head -1)
+          if [ -n "$ISO_FILE" ]; then
+            echo "Found ISO: $ISO_FILE"
+            cp "$ISO_FILE" ./out/
+            ls -lh ./out/
+          else
+            echo "ERROR: No ISO file found!"
+            find /tmp -name "*.iso" 2>/dev/null || true
+            exit 1
+          fi
       
       - name: Upload build log
         if: always()
