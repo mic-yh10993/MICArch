@@ -94,6 +94,21 @@ jobs:
           ls -lh /tmp/micarch-out/ || true
           cat /tmp/mkarchiso.log
       
+      - name: Copy ISO to workspace (for artifact upload)
+        if: always()
+        run: |
+          mkdir -p ./out
+          ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
+          if [ -n "$ISO_FILE" ]; then
+            echo "Found ISO: $ISO_FILE"
+            cp "$ISO_FILE" ./out/
+            ls -lh ./out/
+          else
+            echo "ERROR: No ISO file found in /tmp/micarch-out!"
+            ls -la /tmp/micarch-out/ 2>/dev/null || echo "Directory does not exist"
+            exit 1
+          fi
+      
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
@@ -107,6 +122,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MICArch-ISO-${{ github.run_number }}-${{ github.sha }}
-          path: /tmp/micarch-out/*.iso
+          path: ./out/*.iso
           retention-days: 30
           compression-level: 1
