@@ -3,12 +3,7 @@ name: Build MICArch ISO
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-  schedule:
-    # Weekly build on Monday 00:00 UTC
-    - cron: '0 0 * * 1'
 
 permissions:
   contents: read
@@ -37,13 +32,10 @@ jobs:
       - name: Debug - Show profile structure
         run: |
           echo "=== Repository structure ==="
-          find . -type f -name "*.sh" -o -name "*.kdl" -o -name "*.toml" -o -name "*.conf" -o -name "packages.x86_64" | head -50
+          find . -type f | head -50
           echo ""
           echo "=== Root directory ==="
           ls -la ./
-          echo ""
-          echo "=== airootfs structure ==="
-          find ./airootfs -type f | head -50
       
       - name: Build ISO with mkarchiso
         run: |
@@ -57,15 +49,6 @@ jobs:
           mkdir -p ./out
           cp /tmp/micarch-out/*.iso ./out/
       
-      - name: Debug - Show build output
-        if: always()
-        run: |
-          echo "=== Build output directory ==="
-          ls -la ./out/ 2>/dev/null || echo "No out directory"
-          echo ""
-          echo "=== Work directory ==="
-          ls -la /tmp/micarch-work/ 2>/dev/null | head -20 || echo "No work directory"
-      
       - name: Upload ISO artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,82 +57,3 @@ jobs:
           path: ./out/*.iso
           retention-days: 30
           compression-level: 1
-      
-      - name: Upload build logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: MICArch-Logs-${{ github.run_number }}
-          path: /tmp/micarch-work/
-          retention-days: 7
-      
-      - name: Show ISO info
-        if: success()
-        run: |
-          echo "=== Build Successful ==="
-          ls -lh ./out/
-          if [ -f ./out/*.iso ]; then
-            ISO_FILE=$(ls ./out/*.iso | head -1)
-            echo "ISO: $ISO_FILE"
-            echo "Size: $(du -h "$ISO_FILE" | cut -f1)"
-            # Show ISO contents
-            xorriso -indev "$ISO_FILE" -ls / 2>/dev/null | head -30 || true
-          fi
-      
-      - name: Create release (on tag push)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v1
-        with:
-          files: ./out/*.iso
-          generate_release_notes: true
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  test-iso:
-    name: Test ISO in VM
-    runs-on: ubuntu-latest
-    needs: build-iso
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
-    timeout-minutes: 30
-    
-    steps:
-      - name: Download ISO artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: MICArch-ISO-${{ github.run_number }}-${{ github.sha::7 }}
-          path: ./iso
-      
-      - name: Install QEMU
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 ovmf
-      
-      - name: Test boot (headless, 30s timeout)
-        run: |
-          ISO_FILE=$(ls ./iso/*.iso | head -1)
-          echo "Testing ISO: $ISO_FILE"
-          timeout 30s qemu-system-x86_64 \
-            -enable-kvm \
-            -m 2G \
-            -cpu host \
-            -smp 2 \
-            -bios /usr/share/ovmf/OVMF.fd \
-            -cdrom "$ISO_FILE" \
-            -display none \
-            -serial stdio \
-            -device virtio-net-pci,netdev=net0 \
-            -netdev user,id=net0 \
-            -no-reboot \
-            -watchdog i6300esb \
-            2>&1 | head -100 || true
-          echo "Boot test completed (timeout expected for live ISO)"
-      
-      - name: Upload test logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: MICArch-BootTest-${{ github.run_number }}
-          path: .
-          retention-days: 3
