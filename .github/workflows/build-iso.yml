@@ -21,10 +21,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          repository-path: /github/workspace
       
-      - name: Install archiso + build deps + coreutils
+      - name: Install archiso + build deps
         run: |
-          pacman -Sy --noconfirm archiso git base-devel coreutils util-linux
+          pacman -Sy --noconfirm archiso git base-devel
       
       - name: Create build user for AUR packages
         run: |
@@ -75,10 +76,12 @@ jobs:
           pwd
           echo "=== Profile location ==="
           ls -la /github/workspace/
-          echo "=== profiledef.sh ==="
-          cat /github/workspace/profiledef.sh
+          echo "=== profiledef.sh content (first 20 lines) ==="
+          head -20 /github/workspace/profiledef.sh
+          echo "=== packages.x86_64 content (first 10 lines) ==="
+          head -10 /github/workspace/packages.x86_64
       
-      - name: Build ISO with mkarchiso (explicit profile path)
+      - name: Build ISO with mkarchiso
         run: |
           mkdir -p /tmp/micarch-work /tmp/micarch-out
           cd /github/workspace
