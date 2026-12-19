@@ -22,55 +22,9 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Update archlinux and install archiso + build deps
+      - name: Update archlinux and install archiso
         run: |
           pacman -Sy --noconfirm archiso git base-devel
-      
-      - name: Create build user for AUR packages
-        run: |
-          useradd -m -s /bin/bash aurbuilder
-          echo "aurbuilder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/aurbuilder
-      
-      - name: Build AUR packages (niri, dux, etc.)
-        run: |
-          mkdir -p /tmp/aur-build
-          cd /tmp/aur-build
-          
-          AUR_PACKAGES=(
-            "niri-git"
-            "dux-git"
-            "grimblast-git"
-            "swaylock-effects-git"
-            "wlogout"
-            "fuzzel"
-            "wlr-randr"
-            "wlrctl"
-          )
-          
-          for pkg in "${AUR_PACKAGES[@]}"; do
-            echo "=== Building $pkg ==="
-            sudo -u aurbuilder bash -c "
-              set -e
-              cd /tmp/aur-build
-              if [ -d '$pkg' ]; then
-                cd '$pkg'
-                git pull
-              else
-                git clone https://aur.archlinux.org/$pkg.git
-                cd '$pkg'
-              fi
-              makepkg -s --noconfirm --needed
-            " || {
-              echo "WARNING: Failed to build $pkg, continuing..."
-              continue
-            }
-            
-            # Install the built package
-            cd "/tmp/aur-build/$pkg"
-            pacman -U --noconfirm *.pkg.tar.zst 2>/dev/null || {
-              echo "WARNING: Failed to install $pkg, continuing..."
-            }
-          done
       
       - name: Debug - Show profile structure
         run: |
@@ -86,28 +40,27 @@ jobs:
           echo "=== packages.x86_64 ==="
           cat ./packages.x86_64
       
-      - name: Build ISO with mkarchiso (with verbose output)
+      - name: Build ISO with mkarchiso
         run: |
           echo "=== Building ISO ==="
           mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
-          echo "=== Build complete (exit code: ${PIPESTATUS[0]}) ==="
-          echo "=== Output directory ==="
-          ls -lh /tmp/micarch-out/
-          cat /tmp/mkarchiso.log
+          echo "=== Build complete ==="
+          echo "Output files:"
+          ls -lh /tmp/micarch-out/ || echo "No files in output directory"
       
       - name: Find and copy ISO to workspace
         if: always()
         run: |
           mkdir -p ./out
-          # Find ISO in possible locations
-          ISO_FILE=$(find /tmp/micarch-out -name "*.iso" 2>/dev/null | head -1)
+          ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
             cp "$ISO_FILE" ./out/
             ls -lh ./out/
           else
-            echo "ERROR: No ISO file found!"
-            find /tmp -name "*.iso" 2>/dev/null || true
+            echo "ERROR: No ISO file found in /tmp/micarch-out!"
+            echo "Contents of /tmp/micarch-out:"
+            ls -la /tmp/micarch-out/ 2>/dev/null || echo "Directory does not exist"
             exit 1
           fi
       
