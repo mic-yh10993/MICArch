@@ -9,12 +9,11 @@ jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
-    container:
-      image: archlinux:latest
-      options: --privileged
     timeout-minutes: 180
     permissions:
       contents: read
+      actions: write
+      upload-artifact: write
     
     steps:
       - name: Checkout repository
@@ -22,20 +21,27 @@ jobs:
         with:
           fetch-depth: 0
       
-      - name: Install archiso
+      - name: Install archiso dependencies on ubuntu
         run: |
-          pacman -Sy --noconfirm archiso git base-devel
+          sudo apt-get update
+          sudo apt-get install -y arch-install-scripts dosfstools e2fsprogs btrfs-progs squashfs-tools libisoburn
+          # Install archiso from source
+          git clone https://gitlab.archlinux.org/archlinux/archiso.git /tmp/archiso
+          cd /tmp/archiso
+          sudo make install
       
       - name: Build ISO with mkarchiso
         run: |
+          echo "=== Building ISO ==="
           mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tee /tmp/mkarchiso.log
-          ls -lh /tmp/micarch-out/ || echo "No files in output dir"
+          echo "=== Build complete (exit code: ${PIPESTATUS[0]}) ==="
+          ls -lh /tmp/micarch-out/ || true
       
       - name: Copy ISO to workspace
         if: always()
         run: |
           mkdir -p ./out
-          find /tmp/micarch-out -name "*.iso" -type f | head -1 | xargs -I{} cp {} ./out/
+          cp /tmp/micarch-out/*.iso ./out/ 2>/dev/null || true
           ls -lh ./out/
       
       - name: Upload build log
