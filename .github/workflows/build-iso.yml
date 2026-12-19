@@ -5,16 +5,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  actions: write
-  upload-artifact: write
-
 jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: write
+      upload-artifact: write
     
     steps:
       - name: Checkout repository
