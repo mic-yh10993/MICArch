@@ -15,85 +15,59 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-    
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
       
-      - name: Disk space check (pre-build)
-        run: |
-          echo "=== Disk space before build ==="
-          df -h /
-          echo ""
-          echo "=== Workspace size ==="
-          du -sh /github/workspace
-          echo ""
-          echo "=== Clean temp files ==="
-          rm -rf /tmp/micarch-work /tmp/micarch-out /tmp/aur-build 2>/dev/null || true
-      
       - name: Install archiso + build deps
         run: |
           pacman -Sy --noconfirm archiso git base-devel
       
-      - name: Create build user for AUR packages
+      - name: Add chaotic-aur repository (pre-built AUR packages)
         run: |
-          useradd -m -s /bin/bash aurbuilder
-          echo "aurbuilder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/aurbuilder
-      
-      - name: Build AUR packages (niri, dux, etc.)
-        run: |
-          mkdir -p /tmp/aur-build
-          cd /tmp/aur-build
+          # Skip PGP signature check for chaotic-aur packages
+          echo 'SigLevel = Never' >> /etc/pacman.conf
           
-          AUR_PACKAGES=(
-            "niri-git"
-            "dux-git"
-            "grimblast-git"
-            "swaylock-effects-git"
-            "wlogout"
-            "fuzzel"
-            "wlr-randr"
-            "wlrctl"
-          )
+          # Install keyring and mirrorlist packages directly
+          pacman -U --noconfirm --needed \
+            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
+            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst'
           
-          for pkg in "${AUR_PACKAGES[@]}"; do
-            echo "=== Building $pkg ==="
-            sudo -u aurbuilder bash -c "
-              set -e
-              cd /tmp/aur-build
-              if [ -d '$pkg' ]; then
-                cd '$pkg'
-                git pull
-              else
-                git clone https://aur.archlinux.org/$pkg.git
-                cd '$pkg'
-              fi
-              makepkg -s --noconfirm --needed
-            " || {
-              echo "WARNING: Failed to build $pkg, continuing..."
-              continue
-            }
-            
-            # Install the built package
-            cd "/tmp/aur-build/$pkg"
-            pacman -U --noconfirm *.pkg.tar.zst 2>/dev/null || {
-              echo "WARNING: Failed to install $pkg, continuing..."
-            }
-          done
+          echo -e "\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist" >> /etc/pacman.conf
+          pacman -Sy
       
-      - name: Debug - Show profile structure
+      - name: Install AUR packages from chaotic-aur
         run: |
-          echo "=== PWD ==="
-          pwd
-          echo "=== Profile location ==="
-          ls -la /github/workspace/
-          echo "=== profiledef.sh ==="
-          cat /github/workspace/profiledef.sh
+          echo "=== Installing AUR packages from chaotic-aur ==="
+          pacman -S --noconfirm --needed \
+            niri-git \
+            dux-git \
+            grimblast-git \
+            swaylock-effects-git \
+            2>&1 | tee /tmp/aur-install.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "ERROR: Failed to install some AUR packages"
+            cat /tmp/aur-install.log
+            exit 1
+          fi
+          echo "=== All AUR packages installed ==="
       
-      - name: Build ISO with mkarchiso (explicit profile path)
+      - name: Verify AUR packages installed
         run: |
+          echo "=== Checking installed AUR packages ==="
+          pacman -Q niri-git dux-git grimblast-git swaylock-effects-git || {
+            echo "ERROR: Some AUR packages not found"
+            exit 1
+          }
+          echo "=== All AUR packages verified ==="
+      
+      - name: Build ISO with mkarchiso
+        run: |
+          mkdir -p /tmp/micarch-work /tmp/micarch-out
           echo "=== Building ISO from /github/workspace ==="
           mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
           EXIT_CODE=${PIPESTATUS[0]}
@@ -101,27 +75,21 @@ jobs:
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
           exit $EXIT_CODE
       
-      - name: Disk space check (post-build)
+      - name: Copy ISO to artifacts dir
         if: always()
         run: |
-          echo "=== Disk space after build ==="
-          df -h /
-          echo ""
-          echo "=== Output directory ==="
-          ls -lh /tmp/micarch-out/ 2>/dev/null || echo "No output directory"
-      
-      - name: Copy ISO to workspace
-        if: always()
-        run: |
-          mkdir -p ./out
+          mkdir -p /github/workspace/out
           ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
-            cp "$ISO_FILE" ./out/
-            ls -lh ./out/
+            cp "$ISO_FILE" /github/workspace/out/
+            ls -lh /github/workspace/out/
           else
-            echo "ERROR: No ISO file found in /tmp/micarch-out!"
-            ls -la /tmp/micarch-out/ 2>/dev/null || echo "Directory does not exist"
+            echo "ERROR: No ISO found"
+            echo "=== Checking /tmp/micarch-out ==="
+            ls -la /tmp/micarch-out/
+            echo "=== Checking /tmp/micarch-work ==="
+            ls -la /tmp/micarch-work/
             exit 1
           fi
       
@@ -137,7 +105,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MICArch-ISO-${{ github.run_number }}-${{ github.sha }}
-          path: ./out/*.iso
+          name: MICArch-ISO-${{ github.run_number }}
+          path: /github/workspace/out/*.iso
           retention-days: 30
           compression-level: 1
