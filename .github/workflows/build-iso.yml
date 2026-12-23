@@ -37,54 +37,15 @@ jobs:
         run: |
           pacman -Sy --noconfirm archiso git base-devel
 
-      - name: Add chaotic-aur repository (pre-built AUR packages)
+      - name: Enable AUR package build during ISO creation
         run: |
-          # Skip PGP signature check for chaotic-aur packages
-          echo 'SigLevel = Never' >> /etc/pacman.conf
-          
-          # Install keyring and mirrorlist packages directly
-          pacman -U --noconfirm --needed \
-            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
-            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst'
-          
-          echo -e "\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist" >> /etc/pacman.conf
-          pacman -Sy
+          # Enable the AUR build script to run during mkarchiso chroot
+          chmod +x /github/workspace/airootfs/usr/local/bin/micarch-build-aur
+          echo "Enabled micarch-build-aur (build from AUR source during ISO creation)"
 
-      - name: Install AUR packages from chaotic-aur
+      - name: Install build dependencies for AUR packages
         run: |
-          echo "=== Installing AUR packages from chaotic-aur ==="
-          pacman -S --noconfirm --needed \
-            niri-git \
-            dux-git \
-            grimblast-git \
-            swaylock-effects-git \
-            wlogout \
-            fuzzel \
-            wlr-randr \
-            wlrctl \
-            jq \
-            2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
-          EXIT_CODE=${PIPESTATUS[0]}
-          if [ $EXIT_CODE -ne 0 ]; then
-            echo "ERROR: Failed to install some AUR packages"
-            exit 1
-          fi
-          echo "=== All AUR packages installed ==="
-
-      - name: Verify AUR packages installed
-        run: |
-          echo "=== Checking installed AUR packages ==="
-          pacman -Q niri-git dux-git grimblast-git swaylock-effects-git wlogout fuzzel wlr-randr wlrctl jq 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }} || {
-            echo "ERROR: Some AUR packages not found"
-            exit 1
-          }
-          echo "=== All AUR packages verified ==="
-
-      - name: Disable micarch-build-aur (using chaotic-aur instead)
-        run: |
-          # Since we use chaotic-aur pre-built packages, disable the AUR build script
-          chmod -x /github/workspace/airootfs/usr/local/bin/micarch-build-aur
-          echo "Disabled micarch-build-aur (using chaotic-aur packages)"
+          pacman -Sy --noconfirm --needed base-devel git
 
       - name: Build ISO with mkarchiso
         run: |
