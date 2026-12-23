@@ -49,8 +49,8 @@ jobs:
           realpath "${GITHUB_WORKSPACE:-/}" 2>/dev/null || echo "realpath GITHUB_WORKSPACE failed"
           
           mkdir -p /tmp/micarch-work /tmp/micarch-out
-          echo "=== Building ISO from ${GITHUB_WORKSPACE} ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "${GITHUB_WORKSPACE}" 2>&1 | tail -${LOG_TRUNCATE_LINES}
+          echo "=== Building ISO from ${GITHUB_WORKSPACE}/profile ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "${GITHUB_WORKSPACE}/profile" 2>&1 | tail -${LOG_TRUNCATE_LINES}
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
@@ -59,12 +59,12 @@ jobs:
       - name: Copy ISO to artifacts dir
         if: always()
         run: |
-          mkdir -p /github/workspace/out
+          mkdir -p "${GITHUB_WORKSPACE}/out"
           ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
-            cp "$ISO_FILE" /github/workspace/out/
-            ls -lh /github/workspace/out/
+            cp "$ISO_FILE" "${GITHUB_WORKSPACE}/out/"
+            ls -lh "${GITHUB_WORKSPACE}/out/"
           else
             echo "ERROR: No ISO found"
             echo "=== Checking /tmp/micarch-out ==="
@@ -95,7 +95,7 @@ jobs:
         if: success()
         run: |
           echo "=== Starting QEMU smoke test ==="
-          ISO_FILE=$(find /github/workspace/out -name "*.iso" -type f 2>/dev/null | head -1)
+          ISO_FILE=$(find "${GITHUB_WORKSPACE}/out" -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -z "$ISO_FILE" ]; then
             echo "ERROR: No ISO found for testing"
             exit 1
