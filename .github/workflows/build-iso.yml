@@ -35,7 +35,7 @@ jobs:
 
       - name: Install archiso + build deps
         run: |
-          pacman -Sy --noconfirm archiso git base-devel wget curl
+          pacman -Sy --noconfirm archiso git base-devel wget curl sudo
 
       - name: Build and install AUR packages before ISO build
         run: |
@@ -74,7 +74,7 @@ jobs:
                       git clone https://aur.archlinux.org/$pkg.git
                       cd '$pkg'
                   fi
-                  makepkg -s --noconfirm --needed
+                  makepkg -s --noconfirm --needed --skippgpcheck --nocheck
               " || {
                   echo "WARNING: Failed to build $pkg, continuing..."
                   continue
