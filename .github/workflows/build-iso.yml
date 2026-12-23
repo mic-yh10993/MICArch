@@ -30,12 +30,34 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build ISO with mkarchiso
-        uses: coderadu/actions-mkarchiso@v1
-        with:
-          profile-path: ./profile
-          work-dir: /tmp/micarch-work
-          out-dir: /tmp/micarch-out
+      - name: Install archiso in Arch container and build ISO
+        run: |
+          # Pull archlinux image
+          docker pull archlinux:latest
+          
+          # Run mkarchiso inside archlinux container with workspace mounted
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE:/github/workspace:rw" \
+            -v /tmp/micarch-work:/tmp/micarch-work:rw \
+            -v /tmp/micarch-out:/tmp/micarch-out:rw \
+            archlinux:latest \
+            bash -c "
+              set -euo pipefail
+              
+              echo '=== Installing archiso ==='  
+              pacman -Sy --noconfirm archiso git base-devel wget curl sudo > /dev/null 2>&1 || true
+              
+              echo '=== Building ISO ==='  
+              mkdir -p /tmp/micarch-work /tmp/micarch-out
+              
+              # Disable AUR build script during build (use only repo packages)
+              chmod -x /github/workspace/profile/airootfs/usr/local/bin/micarch-build-aur 2>/dev/null || true
+              
+              mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/profile 2>&1 | tail -${LOG_TRUNCATE_LINES}
+              echo \"Build exit code: \$?\"
+              
+              ls -lh /tmp/micarch-out/
+            "
 
       - name: Copy ISO to artifacts dir
         if: always()
