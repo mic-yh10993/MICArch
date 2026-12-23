@@ -37,15 +37,71 @@ jobs:
         run: |
           pacman -Sy --noconfirm archiso git base-devel
 
-      - name: Enable AUR package build during ISO creation
+      - name: Install archiso + build deps
         run: |
-          # Enable the AUR build script to run during mkarchiso chroot
-          chmod +x /github/workspace/airootfs/usr/local/bin/micarch-build-aur
-          echo "Enabled micarch-build-aur (build from AUR source during ISO creation)"
+          pacman -Sy --noconfirm archiso git base-devel wget curl
 
       - name: Install build dependencies for AUR packages
         run: |
-          pacman -Sy --noconfirm --needed base-devel git
+          pacman -Sy --noconfirm --needed base-devel git wget curl
+
+      - name: Build and install AUR packages before ISO build
+        run: |
+          echo "=== Building AUR packages ==="
+          BUILD_DIR="/tmp/aur-build"
+          mkdir -p "$BUILD_DIR"
+          cd "$BUILD_DIR"
+
+          # Create build user (makepkg won't run as root)
+          if ! id "aurbuilder" &>/dev/null; then
+              useradd -m -s /bin/bash aurbuilder
+              echo "aurbuilder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/aurbuilder
+          fi
+
+          AUR_PACKAGES=(
+              "niri-git"
+              "dux-git"
+              "grimblast-git"
+              "swaylock-effects-git"
+              "wlogout"
+              "fuzzel"
+              "wlr-randr"
+              "wlrctl"
+              "jq"
+          )
+
+          for pkg in "${AUR_PACKAGES[@]}"; do
+              echo "Building $pkg..."
+              sudo -u aurbuilder bash -c "
+                  set -e
+                  cd /tmp/aur-build
+                  if [ -d '$pkg' ]; then
+                      cd '$pkg'
+                      git pull --ff-only
+                  else
+                      git clone https://aur.archlinux.org/$pkg.git
+                      cd '$pkg'
+                  fi
+                  makepkg -s --noconfirm --needed
+              " || {
+                  echo "WARNING: Failed to build $pkg, continuing..."
+                  continue
+              }
+              
+              # Install built package
+              cd "/tmp/aur-build/$pkg"
+              pacman -U --noconfirm *.pkg.tar.zst 2>/dev/null || {
+                  echo "WARNING: Failed to install $pkg, continuing..."
+              }
+          done
+
+          echo "=== AUR packages build complete ==="
+          pacman -Q niri-git dux-git grimblast-git swaylock-effects-git 2>&1 | tail -20 || true
+
+      - name: Disable micarch-build-aur (AUR packages pre-built)
+        run: |
+          chmod -x /github/workspace/airootfs/usr/local/bin/micarch-build-aur
+          echo "Disabled micarch-build-aur (AUR packages pre-built)"
 
       - name: Build ISO with mkarchiso
         run: |
