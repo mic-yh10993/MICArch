@@ -25,8 +25,8 @@ iso_publisher="MICArch Project"
 iso_application="MICArch Live/Install CD"
 
 # Boot modes supported
-# bios.syslinux.mbr, bios.syslinux.eltorito, uefi-x64.systemd-boot.esp, uefi-x64.grub.esp, uefi-x64.grub.eltorito
-bootmodes=('bios.syslinux.mbr' 'bios.syslinux.eltorito' 'uefi-x64.systemd-boot.esp' 'uefi-x64.grub.esp' 'uefi-x64.grub.eltorito')
+# bios.syslinux, uefi.systemd-boot
+bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 
 # Pacman configuration (relative to profile directory)
 pacman_conf="pacman.conf"
