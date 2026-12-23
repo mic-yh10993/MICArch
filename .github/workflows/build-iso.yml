@@ -50,7 +50,7 @@ jobs:
               echo "=== Building ISO ==="  
               mkdir -p /tmp/micarch-work /tmp/micarch-out
               
-              cd /github/workspace/profile
+              cd /github/workspace
               mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tail -2000
               echo "Build exit code: $?"
               
