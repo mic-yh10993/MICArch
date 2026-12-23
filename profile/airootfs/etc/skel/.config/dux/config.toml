@@ -1,0 +1,101 @@
+# Dux configuration for MICArch
+# ChromeOS-style shell for GTK/Wayland
+
+[general]
+# Enable animations
+animations = true
+# Animation duration in milliseconds
+animation_duration = 200
+# Corner radius for panels
+corner_radius = 12
+# Panel thickness
+panel_thickness = 48
+# Auto-hide panel
+auto_hide = false
+# Panel position: "bottom", "top", "left", "right"
+panel_position = "bottom"
+
+[launcher]
+# Launcher settings
+# Key to open launcher (Super key handled by niri)
+# Launcher width
+width = 600
+# Launcher height
+height = 480
+# Show recent apps
+show_recent = true
+# Show search
+show_search = true
+# Search providers
+search_providers = ["applications", "settings", "web"]
+
+[quick_settings]
+# Quick settings panel
+# Network
+show_network = true
+# Bluetooth
+show_bluetooth = true
+# Audio
+show_audio = true
+# Brightness
+show_brightness = true
+# Power
+show_power = true
+# Settings shortcut
+show_settings = true
+
+[system_tray]
+# System tray icons
+show_tray = true
+# Icon size
+icon_size = 24
+# Spacing
+spacing = 8
+
+[notifications]
+# Notification settings
+position = "top-right"
+# Max notifications
+max_notifications = 5
+# Timeout in milliseconds
+timeout = 5000
+
+[window_management]
+# Window management integration with niri
+# Overview key (handled by niri)
+# Close button position
+close_button_position = "right"
+# Show window title
+show_title = true
+
+[theme]
+# Theme colors (ChromeOS-style)
+# Primary color (Google Blue)
+primary = "#4285f4"
+# Secondary color
+secondary = "#34a853"
+# Background
+background = "#202124"
+# Surface
+surface = "#292a2d"
+# On-surface text
+on_surface = "#e8eaed"
+# On-surface variant
+on_surface_variant = "#9aa0a6"
+# Outline
+outline = "#3c4043"
+# Error
+error = "#ea4335"
+# Success
+success = "#34a853"
+# Warning
+warning = "#fbbc04"
+
+[autostart]
+# Applications to autostart
+apps = [
+    "nm-applet --indicator",
+    "blueman-applet",
+    "xfce4-power-manager",
+    "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
+]
