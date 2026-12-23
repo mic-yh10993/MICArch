@@ -43,10 +43,11 @@ jobs:
           echo "=== Container debug ==="
           echo "PWD: $(pwd)"
           echo "GITHUB_WORKSPACE: ${GITHUB_WORKSPACE:-not set}"
-          echo "profiledef.sh at GITHUB_WORKSPACE: $(test -f \"${GITHUB_WORKSPACE}/profiledef.sh\" && echo yes || echo no)"
-          ls -la "${GITHUB_WORKSPACE:-/}" 2>/dev/null | head -20 || echo "GITHUB_WORKSPACE not accessible"
+          echo "profiledef.sh at GITHUB_WORKSPACE/profile: $(test -f \"${GITHUB_WORKSPACE}/profile/profiledef.sh\" && echo yes || echo no)"
+          ls -la "${GITHUB_WORKSPACE:-/}" 2>/dev/null | head -30 || echo "GITHUB_WORKSPACE not accessible"
+          ls -la "${GITHUB_WORKSPACE}/profile" 2>/dev/null | head -30 || echo "GITHUB_WORKSPACE/profile not accessible"
           which realpath || echo "realpath not found"
-          realpath "${GITHUB_WORKSPACE:-/}" 2>/dev/null || echo "realpath GITHUB_WORKSPACE failed"
+          realpath "${GITHUB_WORKSPACE}/profile" 2>/dev/null || echo "realpath GITHUB_WORKSPACE/profile failed"
           
           mkdir -p /tmp/micarch-work /tmp/micarch-out
           echo "=== Building ISO from ${GITHUB_WORKSPACE}/profile ==="
@@ -87,7 +88,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MICArch-ISO-${{ github.run_number }}
-          path: /github/workspace/out/*.iso
+          path: "${GITHUB_WORKSPACE}/out/*.iso"
           retention-days: 30
           compression-level: 1
 
