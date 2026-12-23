@@ -115,6 +115,7 @@ mkinitcpio_hooks=(
     'keymap'
     'consolefont'
     'block'
+    'archiso'
     'filesystems'
     'fsck'
 )
