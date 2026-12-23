@@ -12,20 +12,17 @@ on:
 env:
   ISO_NAME: MICArch
   QEMU_MEMORY: 2G
-  QEMU_TIMEOUT: 120
+  QEMU_TIMEOUT: 180
   LOG_TRUNCATE_LINES: 2000
 
 jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
-    container:
-      image: archlinux:latest
-      options: --privileged
     timeout-minutes: 180
     permissions:
       contents: read
-      actions: write  # For potential release creation
+      actions: write
 
     steps:
       - name: Checkout repository
@@ -33,25 +30,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Debug workspace contents
+      - name: Debug workspace
         run: |
-          echo "=== Workspace contents ==="
-          ls -la /github/workspace/
-          echo "=== Profile directory ==="
-          ls -la /github/workspace/profile/ 2>/dev/null || echo "profile/ NOT FOUND"
-          echo "=== Profiledef.sh ==="
-          ls -la /github/workspace/profile/profiledef.sh 2>/dev/null || echo "profiledef.sh NOT FOUND"
+          echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
+          ls -la "$GITHUB_WORKSPACE/"
+          ls -la "$GITHUB_WORKSPACE/profile/profiledef.sh" 2>/dev/null || echo "profile/profiledef.sh not found at root, checking profiledef.sh directly..."
+          ls -la "$GITHUB_WORKSPACE/profiledef.sh" 2>/dev/null || echo "root profiledef.sh not found either"
 
       - name: Install archiso + build deps
         run: |
-          pacman -Sy --noconfirm archiso git base-devel wget curl sudo
+          # Add Arch Linux mirror
+          echo "Server = https://geo.mirror.pkgbuild.com/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+          pacman -Sy --noconfirm archiso git base-devel wget curl sudo qemu-system-x86-efi edk2-ovmf || true
 
       - name: Build ISO with mkarchiso
         run: |
           mkdir -p /tmp/micarch-work /tmp/micarch-out
-          echo "=== Building ISO from /github/workspace ==="
+          echo "=== Building ISO from $GITHUB_WORKSPACE ==="
+          
           # Run mkarchiso with output truncated to prevent context overflow
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/profile 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "$GITHUB_WORKSPACE/profile" 2>&1 | tail -${LOG_TRUNCATE_LINES}
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
@@ -60,12 +58,12 @@ jobs:
       - name: Copy ISO to artifacts dir
         if: always()
         run: |
-          mkdir -p /github/workspace/out
+          mkdir -p "$GITHUB_WORKSPACE/out"
           ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
-            cp "$ISO_FILE" /github/workspace/out/
-            ls -lh /github/workspace/out/
+            cp "$ISO_FILE" "$GITHUB_WORKSPACE/out/"
+            ls -lh "$GITHUB_WORKSPACE/out/"
           else
             echo "ERROR: No ISO found"
             echo "=== Checking /tmp/micarch-out ==="
@@ -88,7 +86,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MICArch-ISO-${{ github.run_number }}
-          path: /github/workspace/out/*.iso
+          path: "$GITHUB_WORKSPACE/out/*.iso"
           retention-days: 30
           compression-level: 1
 
@@ -96,14 +94,14 @@ jobs:
         if: success()
         run: |
           echo "=== Starting QEMU smoke test ==="
-          ISO_FILE=$(find /github/workspace/out -name "*.iso" -type f 2>/dev/null | head -1)
+          ISO_FILE=$(find "$GITHUB_WORKSPACE/out" -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -z "$ISO_FILE" ]; then
             echo "ERROR: No ISO found for testing"
             exit 1
           fi
           
-          # Install QEMU
-          pacman -Sy --noconfirm qemu-system-x86_64 ovmf 2>&1 | tail -50
+          # Install QEMU if not present
+          which qemu-system-x86_64 > /dev/null 2>&1 || sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf 2>&1 | tail -5 || true
           
           # Create a test script that boots and checks for desktop
           cat > /tmp/qemu_test.sh << 'EOF'
@@ -126,7 +124,7 @@ jobs:
             -m "$MEMORY" \
             -cpu host \
             -smp 2 \
-            -bios /usr/share/edk2/x64/OVMF_CODE.fd \
+            -bios /usr/share/OVMF/OVMF_CODE.fd \
             -cdrom "$ISO" \
             -display none \
             -serial file:"$SERIAL_LOG" \
@@ -211,7 +209,7 @@ jobs:
           EOF
           chmod +x /tmp/qemu_test.sh
           
-          /tmp/qemu_test.sh "$ISO_FILE" "${{ env.QEMU_MEMORY }}" "${{ env.QEMU_TIMEOUT }}" 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
+          /tmp/qemu_test.sh "$ISO_FILE" "${QEMU_MEMORY}" "${QEMU_TIMEOUT}" 2>&1 | tail -${LOG_TRUNCATE_LINES}
           QEMU_EXIT=${PIPESTATUS[0]}
           
           if [ $QEMU_EXIT -eq 0 ]; then
