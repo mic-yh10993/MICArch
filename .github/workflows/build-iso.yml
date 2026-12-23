@@ -50,10 +50,9 @@ jobs:
               echo "=== Building ISO ==="  
               mkdir -p /tmp/micarch-work /tmp/micarch-out
               
-              # Disable AUR build script during build (use only repo packages)
-              chmod -x /github/workspace/profile/airootfs/usr/local/bin/micarch-build-aur 2>/dev/null || true
-              
-              mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/profile 2>&1 | tail -2000
+              cd /github/workspace/profile
+              mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tail -2000
+              echo "Build exit code: $?"
               
               ls -lh /tmp/micarch-out/
             '
