@@ -28,6 +28,9 @@ iso_application="MICArch Live/Install CD"
 # bios.syslinux.mbr, bios.syslinux.eltorito, uefi-x64.systemd-boot.esp, uefi-x64.grub.esp, uefi-x64.grub.eltorito
 bootmodes=('bios.syslinux.mbr' 'bios.syslinux.eltorito' 'uefi-x64.systemd-boot.esp' 'uefi-x64.grub.esp' 'uefi-x64.grub.eltorito')
 
+# Pacman configuration (relative to profile directory)
+pacman_conf="pacman.conf"
+
 # Packages file - archiso will auto-detect packages.x86_64 when unset
 # DO NOT set packages as an array; archiso reads the packages file itself
 
