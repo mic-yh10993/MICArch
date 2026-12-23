@@ -18,11 +18,17 @@ iso_name="MICArch"
 # ISO label (max 32 chars)
 iso_label="MICARCH_$(date +%Y%m)"
 
+# ISO UUID
+iso_uuid="$(date +%Y-%m-%d)"
+
 # ISO publisher
 iso_publisher="MICArch Project"
 
 # ISO application name
 iso_application="MICArch Live/Install CD"
+
+# Install directory (used by bootloader entries)
+install_dir="arch"
 
 # Boot modes supported
 # bios.syslinux, uefi.systemd-boot
