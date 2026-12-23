@@ -105,6 +105,7 @@ kernel_cmdline_options=(
 
 # mkinitcpio hooks for archiso
 # These hooks ensure proper boot from ISO
+# archiso hook is required to find the live medium root device
 mkinitcpio_hooks=(
     'base'
     'udev'
