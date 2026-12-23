@@ -120,41 +120,63 @@ jobs:
           SERIAL_LOG="/tmp/qemu_serial.log"
           
           # Find OVMF firmware path
-          OVMF_PATH=""
+          OVMF_CODE=""
+          OVMF_VARS=""
           for path in \
             "/usr/share/edk2/x64/OVMF_CODE.fd" \
             "/usr/share/edk2/x64/OVMF_CODE.4m.fd" \
             "/usr/share/OVMF/OVMF_CODE.fd" \
             "/usr/share/ovmf/x64/OVMF_CODE.fd"; do
             if [ -f "$path" ]; then
-              OVMF_PATH="$path"
+              OVMF_CODE="$path"
               break
             fi
           done
           
-          if [ -z "$OVMF_PATH" ]; then
+          # Find OVMF vars path (pflash needs a writable copy)
+          for path in \
+            "/usr/share/edk2/x64/OVMF_VARS.fd" \
+            "/usr/share/edk2/x64/OVMF_VARS.4m.fd" \
+            "/usr/share/OVMF/OVMF_VARS.fd" \
+            "/usr/share/ovmf/x64/OVMF_VARS.fd"; do
+            if [ -f "$path" ]; then
+              cp "$path" /tmp/OVMF_VARS.fd
+              OVMF_VARS="/tmp/OVMF_VARS.fd"
+              break
+            fi
+          done
+          
+          if [ -z "$OVMF_CODE" ]; then
             echo "ERROR: No OVMF firmware found"
             exit 1
           fi
           
-          echo "Using OVMF: $OVMF_PATH"
+          echo "Using OVMF_CODE: $OVMF_CODE"
+          echo "Using OVMF_VARS: $OVMF_VARS"
           
-          qemu-system-x86_64 \
-            -enable-kvm \
-            -m "$MEMORY" \
-            -cpu host \
-            -smp 2 \
-            -bios "$OVMF_PATH" \
-            -cdrom "$ISO" \
-            -display none \
-            -serial file:"$SERIAL_LOG" \
-            -device virtio-rng-pci \
-            -netdev user,id=net0 \
-            -device virtio-net-pci,netdev=net0 \
-            -rtc base=utc \
-            -no-reboot \
-            -daemonize \
-            -pidfile /tmp/qemu.pid 2>&1
+          QEMU_ARGS=(
+            -enable-kvm
+            -m "$MEMORY"
+            -cpu host
+            -smp 2
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+            -cdrom "$ISO"
+            -display none
+            -serial file:"$SERIAL_LOG"
+            -device virtio-rng-pci
+            -netdev user,id=net0
+            -device virtio-net-pci,netdev=net0
+            -rtc base=utc
+            -no-reboot
+            -daemonize
+            -pidfile /tmp/qemu.pid
+          )
+          
+          if [ -n "$OVMF_VARS" ]; then
+            QEMU_ARGS+=(-drive "if=pflash,format=raw,file=$OVMF_VARS")
+          fi
+          
+          qemu-system-x86_64 "${QEMU_ARGS[@]}" 2>&1
           
           QEMU_PID=$!
           echo "QEMU PID: $QEMU_PID"
