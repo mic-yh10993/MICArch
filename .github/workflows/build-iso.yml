@@ -35,15 +35,7 @@ jobs:
 
       - name: Install archiso + build deps
         run: |
-          pacman -Sy --noconfirm archiso git base-devel
-
-      - name: Install archiso + build deps
-        run: |
           pacman -Sy --noconfirm archiso git base-devel wget curl
-
-      - name: Install build dependencies for AUR packages
-        run: |
-          pacman -Sy --noconfirm --needed base-devel git wget curl
 
       - name: Build and install AUR packages before ISO build
         run: |
