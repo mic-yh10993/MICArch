@@ -33,6 +33,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Debug workspace contents
+        run: |
+          echo "=== Workspace contents ==="
+          ls -la /github/workspace/
+          echo "=== Profile directory ==="
+          ls -la /github/workspace/profile/ 2>/dev/null || echo "profile/ NOT FOUND"
+          echo "=== Profiledef.sh ==="
+          ls -la /github/workspace/profile/profiledef.sh 2>/dev/null || echo "profiledef.sh NOT FOUND"
+
       - name: Install archiso + build deps
         run: |
           pacman -Sy --noconfirm archiso git base-devel wget curl sudo
