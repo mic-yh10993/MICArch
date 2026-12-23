@@ -176,9 +176,19 @@ jobs:
             QEMU_ARGS+=(-drive "if=pflash,format=raw,file=$OVMF_VARS")
           fi
           
+          echo "Starting QEMU..."
           qemu-system-x86_64 "${QEMU_ARGS[@]}" 2>&1
           
-          QEMU_PID=$!
+          # Wait a moment for QEMU to daemonize and write pidfile
+          sleep 2
+          
+          if [ -f /tmp/qemu.pid ]; then
+            QEMU_PID=$(cat /tmp/qemu.pid)
+          else
+            echo "ERROR: QEMU failed to start (no pidfile)"
+            exit 1
+          fi
+          
           echo "QEMU PID: $QEMU_PID"
           
           START_TIME=$(date +%s)
