@@ -42,7 +42,7 @@ jobs:
           mkdir -p /tmp/micarch-work /tmp/micarch-out
           echo "=== Building ISO from /github/workspace ==="
           # Run mkarchiso with output truncated to prevent context overflow
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/profile 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"

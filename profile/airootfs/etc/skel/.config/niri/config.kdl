@@ -1,0 +1,201 @@
+// Niri configuration for MICArch - ChromeOS-style tiling Wayland compositor
+// https://github.com/YaLTeR/niri
+
+// Input settings
+input {
+    keyboard {
+        xkb-layout "us"
+        xkb-variant ""
+        xkb-options "caps:escape,compose:ralt"
+        repeat-rate 25
+        repeat-delay 300
+    }
+    mouse {
+        accel-profile "flat"
+        sensitivity 0.5
+        scroll-factor 1.0
+    }
+    touchpad {
+        tap true
+        tap-button-map "left-right"
+        drag true
+        drag-lock false
+        natural-scroll true
+        accel-profile "flat"
+        sensitivity 0.5
+    }
+}
+
+// Output settings
+output {
+    // Auto-configure outputs
+    // scale 1
+    // transform "normal"
+}
+
+// Window management
+// ChromeOS-style: windows tile by default, overview with Super+A
+window {
+    // Default layout: tiling
+    default-column-width 0.6
+    default-column-width-min 0.3
+    default-column-width-max 0.85
+
+    // Gaps
+    gap 4
+    strut 4
+
+    // Border
+    border-width 2
+    border-active-color "#4285f4"
+    border-inactive-color "#3c4043"
+    border-urgent-color "#ea4335"
+
+    // Focus follows mouse
+    focus-follows-mouse false
+    click-to-focus true
+
+    // Floating windows
+    floating-width 0.7
+    floating-height 0.7
+    floating-min-width 400
+    floating-min-height 300
+}
+
+// Workspaces
+workspaces {
+    // Number of workspaces
+    count 4
+    // Name format
+    name-format "{idx}"
+    // Focus new workspace on creation
+    focus-new true
+}
+
+// Keys - ChromeOS style bindings
+keys {
+    // Mod key: Super (Windows key)
+    mod "Super"
+
+    // Terminal
+    bind "Return" { Spawn "foot" }
+
+    // Application launcher (ChromeOS style: Super+Space)
+    bind "Space" { Spawn "fuzzel" }
+
+    // Close window
+    bind "Q" { CloseWindow }
+
+    // Focus navigation (vim-style + arrows)
+    bind "H" { FocusWindowLeft }
+    bind "J" { FocusWindowDown }
+    bind "K" { FocusWindowUp }
+    bind "L" { FocusWindowRight }
+    bind "Left" { FocusWindowLeft }
+    bind "Down" { FocusWindowDown }
+    bind "Up" { FocusWindowUp }
+    bind "Right" { FocusWindowRight }
+
+    // Move windows
+    bind "Shift+H" { MoveWindowLeft }
+    bind "Shift+J" { MoveWindowDown }
+    bind "Shift+K" { MoveWindowUp }
+    bind "Shift+L" { MoveWindowRight }
+    bind "Shift+Left" { MoveWindowLeft }
+    bind "Shift+Down" { MoveWindowDown }
+    bind "Shift+Up" { MoveWindowUp }
+    bind "Shift+Right" { MoveWindowRight }
+
+    // Resize windows
+    bind "Control+H" { ResizeWindowLeft 50 }
+    bind "Control+J" { ResizeWindowDown 50 }
+    bind "Control+K" { ResizeWindowUp 50 }
+    bind "Control+L" { ResizeWindowRight 50 }
+
+    // Toggle floating
+    bind "F" { ToggleWindowFloating }
+
+    // Toggle fullscreen
+    bind "F11" { ToggleWindowFullscreen }
+
+    // Workspace switching
+    bind "1" { FocusWorkspace 1 }
+    bind "2" { FocusWorkspace 2 }
+    bind "3" { FocusWorkspace 3 }
+    bind "4" { FocusWorkspace 4 }
+    bind "Shift+1" { MoveWindowToWorkspace 1 }
+    bind "Shift+2" { MoveWindowToWorkspace 2 }
+    bind "Shift+3" { MoveWindowToWorkspace 3 }
+    bind "Shift+4" { MoveWindowToWorkspace 4 }
+
+    // Overview (ChromeOS: Super+A)
+    bind "A" { ToggleOverview }
+
+    // Screenshot (ChromeOS: Ctrl+ShowWindows / Super+Shift+S)
+    bind "Shift+S" { Spawn "grimblast save area" }
+    bind "Control+Shift+S" { Spawn "grimblast copy area" }
+    bind "Print" { Spawn "grimblast save screen" }
+
+    // Volume/brightness
+    bind "XF86AudioRaiseVolume" { Spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" }
+    bind "XF86AudioLowerVolume" { Spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" }
+    bind "XF86AudioMute" { Spawn "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" }
+    bind "XF86MonBrightnessUp" { Spawn "brightnessctl set 10%+" }
+    bind "XF86MonBrightnessDown" { Spawn "brightnessctl set 10%-" }
+
+    // Power menu
+    bind "Shift+Escape" { Spawn "wlogout" }
+
+    // Reload config
+    bind "Shift+R" { ReloadConfig }
+}
+
+// Mouse bindings
+mouse {
+    // Move window with Super+LeftClick
+    bind "Super+Left" { MoveWindow }
+    // Resize window with Super+RightClick
+    bind "Super+Right" { ResizeWindow }
+}
+
+// Animations
+animations {
+    enabled true
+    duration 0.15
+    easing "ease-out"
+}
+
+// Autostart
+autostart {
+    // Start Dux shell
+    command "dux"
+    // Start polkit agent
+    command "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+    // Start nm-applet
+    command "nm-applet --indicator"
+    // Start blueman
+    command "blueman-applet"
+    // Start power manager
+    command "xfce4-power-manager"
+}
+
+// Layouts
+layout {
+    // Default to tiling
+    default "column"
+    // Allow fallback to floating
+    fallback "floating"
+}
+
+// Input method
+input-method {
+    enable true
+    // fcitx5 or ibus
+    command "fcitx5 -d"
+}
+
+// Idle
+idle {
+    timeout 600
+    command "swaylock -f -c 000000"
+}
