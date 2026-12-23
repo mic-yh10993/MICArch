@@ -3,9 +3,6 @@
 # MICArch profile definition for archiso
 # Lightweight Arch-based OS with Niri + Dux (ChromeOS-style)
 
-# Get the script directory
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
 # Profile name
 profile_name="MICArch"
 
@@ -31,15 +28,8 @@ iso_application="MICArch Live/Install CD"
 # bios.syslinux.mbr, bios.syslinux.eltorito, uefi-x64.systemd-boot.esp, uefi-x64.grub.esp, uefi-x64.grub.eltorito
 bootmodes=('bios.syslinux.mbr' 'bios.syslinux.eltorito' 'uefi-x64.systemd-boot.esp' 'uefi-x64.grub.esp' 'uefi-x64.grub.eltorito')
 
-# Packages to install (from packages.x86_64)
-packages=()
-
-# Read packages from file
-PACKAGES_FILE="${SCRIPT_DIR}/packages.x86_64"
-while IFS= read -r line; do
-    [[ -z "$line" || "$line" =~ ^# ]] && continue
-    packages+=("$line")
-done < "$PACKAGES_FILE"
+# Packages file - archiso will auto-detect packages.x86_64 when unset
+# DO NOT set packages as an array; archiso reads the packages file itself
 
 # Files to copy to airootfs (overlay)
 # These are handled by the airootfs directory structure
@@ -68,7 +58,8 @@ disable_services=(
 )
 
 # File permissions to set
-declare -A file_permissions=(
+# archiso already declares: declare -A file_permissions=()
+file_permissions=(
     ["/etc/shadow"]="0:0:400"
     ["/etc/gshadow"]="0:0:400"
     ["/root"]="0:0:750"
