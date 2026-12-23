@@ -69,13 +69,13 @@ disable_services=(
 
 # File permissions to set
 file_permissions=(
-    ['/etc/shadow']='0:0:400'
-    ['/etc/gshadow']='0:0:400'
-    ['/root']='0:0:750'
-    ['/root/.automated_script.sh']='0:0:755'
-    ['/usr/local/bin/']='0:0:755'
-    ['/etc/sudoers.d/']='0:0:750'
-    ['/etc/polkit-1/rules.d/']='0:0:750'
+    ["/etc/shadow"]="0:0:400"
+    ["/etc/gshadow"]="0:0:400"
+    ["/root"]="0:0:750"
+    ["/root/.automated_script.sh"]="0:0:755"
+    ["/usr/local/bin/"]="0:0:755"
+    ["/etc/sudoers.d/"]="0:0:750"
+    ["/etc/polkit-1/rules.d/"]="0:0:750"
 )
 
 # User and group setup
