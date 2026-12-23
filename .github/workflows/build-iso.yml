@@ -36,8 +36,9 @@ jobs:
           docker pull archlinux:latest
           
           # Run mkarchiso inside archlinux container
+          WS="$GITHUB_WORKSPACE"
           docker run --rm --privileged \
-            -v "$GITHUB_WORKSPACE:/github/workspace:rw" \
+            -v "$WS:/github/workspace:rw" \
             -v /tmp/micarch-work:/tmp/micarch-work:rw \
             -v /tmp/micarch-out:/tmp/micarch-out:rw \
             archlinux:latest \
@@ -52,8 +53,7 @@ jobs:
               # Disable AUR build script during build (use only repo packages)
               chmod -x /github/workspace/profile/airootfs/usr/local/bin/micarch-build-aur 2>/dev/null || true
               
-              mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/profile 2>&1 | tail -'"$LOG_TRUNCATE_LINES"'
-              echo "Build exit code: $?"
+              mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace/profile 2>&1 | tail -2000
               
               ls -lh /tmp/micarch-out/
             '
