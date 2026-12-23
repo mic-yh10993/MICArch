@@ -51,10 +51,10 @@ jobs:
           
           mkdir -p /tmp/micarch-work /tmp/micarch-out
           echo "=== Building ISO from ${GITHUB_WORKSPACE}/profile ==="
-          # Run with maximum verbosity and capture ALL output
-          set -o pipefail
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "${GITHUB_WORKSPACE}/profile" 2>&1
+          set -x
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "${GITHUB_WORKSPACE}/profile"
           EXIT_CODE=$?
+          set +x
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
           exit $EXIT_CODE
