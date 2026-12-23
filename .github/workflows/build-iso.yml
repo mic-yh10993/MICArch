@@ -7,7 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '0 2 * * 0'  # Weekly Sunday 02:00 UTC
+    - cron: '0 2 * * 0'
 
 env:
   ISO_NAME: MICArch
@@ -30,46 +30,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Debug workspace
-        run: |
-          echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
-          ls -la "$GITHUB_WORKSPACE/"
-          ls -la "$GITHUB_WORKSPACE/profile/profiledef.sh" 2>/dev/null || echo "profile/profiledef.sh not found at root, checking profiledef.sh directly..."
-          ls -la "$GITHUB_WORKSPACE/profiledef.sh" 2>/dev/null || echo "root profiledef.sh not found either"
-
-      - name: Install archiso + build deps
-        run: |
-          # Add Arch Linux mirror
-          echo "Server = https://geo.mirror.pkgbuild.com/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
-          pacman -Sy --noconfirm archiso git base-devel wget curl sudo qemu-system-x86-efi edk2-ovmf || true
-
       - name: Build ISO with mkarchiso
-        run: |
-          mkdir -p /tmp/micarch-work /tmp/micarch-out
-          echo "=== Building ISO from $GITHUB_WORKSPACE ==="
-          
-          # Run mkarchiso with output truncated to prevent context overflow
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "$GITHUB_WORKSPACE/profile" 2>&1 | tail -${LOG_TRUNCATE_LINES}
-          EXIT_CODE=${PIPESTATUS[0]}
-          echo "=== Build complete (exit code: $EXIT_CODE) ==="
-          ls -lh /tmp/micarch-out/ || echo "No files in output directory"
-          exit $EXIT_CODE
+        uses: coderadu/actions-mkarchiso@v1
+        with:
+          profile-path: ./profile
+          work-dir: /tmp/micarch-work
+          out-dir: /tmp/micarch-out
 
       - name: Copy ISO to artifacts dir
         if: always()
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/out"
+          mkdir -p $GITHUB_WORKSPACE/out
           ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
-            cp "$ISO_FILE" "$GITHUB_WORKSPACE/out/"
-            ls -lh "$GITHUB_WORKSPACE/out/"
+            cp "$ISO_FILE" $GITHUB_WORKSPACE/out/
+            ls -lh $GITHUB_WORKSPACE/out/
           else
             echo "ERROR: No ISO found"
-            echo "=== Checking /tmp/micarch-out ==="
-            ls -la /tmp/micarch-out/
-            echo "=== Checking /tmp/micarch-work ==="
-            ls -la /tmp/micarch-work/
             exit 1
           fi
 
@@ -86,7 +64,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MICArch-ISO-${{ github.run_number }}
-          path: "$GITHUB_WORKSPACE/out/*.iso"
+          path: $GITHUB_WORKSPACE/out/*.iso
           retention-days: 30
           compression-level: 1
 
@@ -94,16 +72,14 @@ jobs:
         if: success()
         run: |
           echo "=== Starting QEMU smoke test ==="
-          ISO_FILE=$(find "$GITHUB_WORKSPACE/out" -name "*.iso" -type f 2>/dev/null | head -1)
+          ISO_FILE=$(find $GITHUB_WORKSPACE/out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -z "$ISO_FILE" ]; then
             echo "ERROR: No ISO found for testing"
             exit 1
           fi
           
-          # Install QEMU if not present
-          which qemu-system-x86_64 > /dev/null 2>&1 || sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf 2>&1 | tail -5 || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf > /dev/null 2>&1
           
-          # Create a test script that boots and checks for desktop
           cat > /tmp/qemu_test.sh << 'EOF'
           #!/bin/bash
           set -euo pipefail
@@ -115,10 +91,8 @@ jobs:
           echo "Booting ISO: $ISO"
           echo "Memory: $MEMORY, Timeout: ${TIMEOUT}s"
           
-          # Create a serial log file
           SERIAL_LOG="/tmp/qemu_serial.log"
           
-          # Start QEMU with UEFI firmware, capture serial output
           qemu-system-x86_64 \
             -enable-kvm \
             -m "$MEMORY" \
@@ -140,7 +114,6 @@ jobs:
           QEMU_PID=$!
           echo "QEMU PID: $QEMU_PID"
           
-          # Wait for boot with timeout, check serial log for success indicators
           START_TIME=$(date +%s)
           DESKTOP_REACHED=false
           GRAPHICAL_TARGET=false
@@ -152,27 +125,22 @@ jobs:
               break
             fi
             
-            # Check serial log for success indicators
             if [ -f "$SERIAL_LOG" ]; then
-              # Check for graphical.target reached
               if grep -q "Reached target Graphical Interface" "$SERIAL_LOG" 2>/dev/null; then
                 GRAPHICAL_TARGET=true
                 echo "Detected: Graphical target reached"
               fi
               
-              # Check for niri start
               if grep -q "niri" "$SERIAL_LOG" 2>/dev/null && grep -q "started\|running" "$SERIAL_LOG" 2>/dev/null; then
                 NIRI_STARTED=true
                 echo "Detected: niri compositor started"
               fi
               
-              # Check for login prompt (getty)
               if grep -q "micarch login:" "$SERIAL_LOG" 2>/dev/null; then
                 echo "Detected: Login prompt reached"
                 DESKTOP_REACHED=true
               fi
               
-              # Check for auto-login
               if grep -q "Welcome to MICArch" "$SERIAL_LOG" 2>/dev/null; then
                 echo "Detected: Auto-login successful"
                 DESKTOP_REACHED=true
@@ -187,18 +155,15 @@ jobs:
             sleep 5
           done
           
-          # Capture final serial log (truncated)
           if [ -f "$SERIAL_LOG" ]; then
             echo "=== Serial log (last 200 lines) ==="
             tail -200 "$SERIAL_LOG"
           fi
           
-          # Gracefully shutdown QEMU
           kill -TERM $QEMU_PID 2>/dev/null || true
           sleep 3
           kill -KILL $QEMU_PID 2>/dev/null || true
           
-          # Success if we reached graphical target or desktop
           if [ "$GRAPHICAL_TARGET" = true ] || [ "$DESKTOP_REACHED" = true ] || [ "$NIRI_STARTED" = true ]; then
             echo "=== QEMU smoke test PASSED ==="
             exit 0
@@ -227,7 +192,6 @@ jobs:
           path: /tmp/qemu_test.log
           retention-days: 30
 
-  # Release creation on version tags
   create-release:
     name: Create Release
     needs: build-iso
@@ -255,16 +219,8 @@ jobs:
             ### Download
             - [MICArch-${{ github.ref_name }}-x86_64.iso](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/MICArch-${{ github.ref_name }}-x86_64.iso)
             
-            ### Verification
-            ```bash
-            sha256sum MICArch-${{ github.ref_name }}-x86_64.iso
-            ```
-            
             ### Boot
             ```bash
-            # USB
-            dd if=MICArch-${{ github.ref_name }}-x86_64.iso of=/dev/sdX status=progress
-            
             # QEMU
             qemu-system-x86_64 -enable-kvm -m 2G -cdrom MICArch-${{ github.ref_name }}-x86_64.iso
             ```
