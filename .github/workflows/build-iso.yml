@@ -40,8 +40,8 @@ jobs:
       - name: Build ISO with mkarchiso
         run: |
           mkdir -p /tmp/micarch-work /tmp/micarch-out
-          echo "=== Building ISO from $(pwd) ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tail -${LOG_TRUNCATE_LINES}
+          echo "=== Building ISO from $GITHUB_WORKSPACE ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "$GITHUB_WORKSPACE" 2>&1 | tail -${LOG_TRUNCATE_LINES}
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
