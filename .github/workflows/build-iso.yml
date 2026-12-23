@@ -30,44 +30,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build ISO in Arch container
-        run: |
-          # Pull archlinux image
-          docker pull archlinux:latest
-          
-          # Run mkarchiso inside archlinux container
-          WS="$GITHUB_WORKSPACE"
-          docker run --rm --privileged \
-            -v "$WS:/github/workspace:rw" \
-            -v /tmp/micarch-work:/tmp/micarch-work:rw \
-            -v /tmp/micarch-out:/tmp/micarch-out:rw \
-            archlinux:latest \
-            sh -c '
-              set -euo pipefail
-              echo "=== Installing archiso ==="  
-              pacman -Sy --noconfirm archiso git base-devel wget curl sudo > /dev/null 2>&1 || true
-              
-              echo "=== Building ISO ==="  
-              mkdir -p /tmp/micarch-work /tmp/micarch-out
-              
-              cd /github/workspace
-              mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tail -2000
-              echo "Build exit code: $?"
-              
-              ls -lh /tmp/micarch-out/
-            '
+      - name: Build ISO with mkarchiso action
+        uses: coderadu/actions-mkarchiso@v1
 
       - name: Copy ISO to artifacts dir
         if: always()
         run: |
           mkdir -p $GITHUB_WORKSPACE/out
           ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
+          if [ -z "$ISO_FILE" ]; then
+            ISO_FILE=$(find /home/runner/work/MICArch/MICArch/out -name "*.iso" -type f 2>/dev/null | head -1)
+          fi
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
             cp "$ISO_FILE" $GITHUB_WORKSPACE/out/
             ls -lh $GITHUB_WORKSPACE/out/
           else
             echo "ERROR: No ISO found"
+            find / -name "*.iso" -type f 2>/dev/null | head -5
             exit 1
           fi
 
