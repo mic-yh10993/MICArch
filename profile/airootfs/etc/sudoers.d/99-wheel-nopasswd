@@ -1,8 +1,0 @@
-# MICArch: Allow wheel group to run sudo without password (for live session)
-%wheel ALL=(ALL) NOPASSWD: ALL
-
-# Preserve environment variables for wayland
-Defaults env_keep += "WAYLAND_DISPLAY XDG_RUNTIME_DIR XDG_SESSION_TYPE"
-Defaults env_keep += "GTK_IM_MODULE QT_IM_MODULE XMODIFIERS"
-Defaults env_keep += "MOZ_ENABLE_WAYLAND MOZ_DBUS_REMOTE"
-Defaults env_keep += "NIRI_SOCKET DUX_CONFIG_DIR"
