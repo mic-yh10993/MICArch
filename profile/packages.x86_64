@@ -85,6 +85,7 @@ mesa-demos
 meson
 mkinitcpio
 archiso
+mkinitcpio-archiso
 nano
 net-tools
 network-manager-applet
