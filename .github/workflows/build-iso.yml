@@ -133,7 +133,6 @@ jobs:
             -device virtio-net-pci,netdev=net0 \
             -rtc base=utc \
             -no-reboot \
-            -watchdog i6300esb \
             -daemonize \
             -pidfile /tmp/qemu.pid 2>&1
           
