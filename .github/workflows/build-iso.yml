@@ -19,6 +19,9 @@ jobs:
   build-iso:
     name: Build ISO (x86_64)
     runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
     timeout-minutes: 180
     permissions:
       contents: read
@@ -30,24 +33,35 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build ISO with mkarchiso action
-        uses: coderadu/actions-mkarchiso@v1
+      - name: Install archiso + build deps
+        run: |
+          pacman -Sy --noconfirm archiso git base-devel wget curl sudo qemu-system-x86 ovmf 2>&1 | tail -${LOG_TRUNCATE_LINES}
+
+      - name: Build ISO with mkarchiso
+        run: |
+          mkdir -p /tmp/micarch-work /tmp/micarch-out
+          echo "=== Building ISO from $(pwd) ==="
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out . 2>&1 | tail -${LOG_TRUNCATE_LINES}
+          EXIT_CODE=${PIPESTATUS[0]}
+          echo "=== Build complete (exit code: $EXIT_CODE) ==="
+          ls -lh /tmp/micarch-out/ || echo "No files in output directory"
+          exit $EXIT_CODE
 
       - name: Copy ISO to artifacts dir
         if: always()
         run: |
-          mkdir -p $GITHUB_WORKSPACE/out
+          mkdir -p /github/workspace/out
           ISO_FILE=$(find /tmp/micarch-out -name "*.iso" -type f 2>/dev/null | head -1)
-          if [ -z "$ISO_FILE" ]; then
-            ISO_FILE=$(find /home/runner/work/MICArch/MICArch/out -name "*.iso" -type f 2>/dev/null | head -1)
-          fi
           if [ -n "$ISO_FILE" ]; then
             echo "Found ISO: $ISO_FILE"
-            cp "$ISO_FILE" $GITHUB_WORKSPACE/out/
-            ls -lh $GITHUB_WORKSPACE/out/
+            cp "$ISO_FILE" /github/workspace/out/
+            ls -lh /github/workspace/out/
           else
             echo "ERROR: No ISO found"
-            find / -name "*.iso" -type f 2>/dev/null | head -5
+            echo "=== Checking /tmp/micarch-out ==="
+            ls -la /tmp/micarch-out/
+            echo "=== Checking /tmp/micarch-work ==="
+            ls -la /tmp/micarch-work/
             exit 1
           fi
 
@@ -64,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MICArch-ISO-${{ github.run_number }}
-          path: $GITHUB_WORKSPACE/out/*.iso
+          path: /github/workspace/out/*.iso
           retention-days: 30
           compression-level: 1
 
@@ -72,13 +86,13 @@ jobs:
         if: success()
         run: |
           echo "=== Starting QEMU smoke test ==="
-          ISO_FILE=$(find $GITHUB_WORKSPACE/out -name "*.iso" -type f 2>/dev/null | head -1)
+          ISO_FILE=$(find /github/workspace/out -name "*.iso" -type f 2>/dev/null | head -1)
           if [ -z "$ISO_FILE" ]; then
             echo "ERROR: No ISO found for testing"
             exit 1
           fi
           
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf > /dev/null 2>&1
+          # QEMU already installed in container
           
           cat > /tmp/qemu_test.sh << 'EOF'
           #!/bin/bash
