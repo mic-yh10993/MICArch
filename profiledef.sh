@@ -35,10 +35,11 @@ bootmodes=('bios.syslinux.mbr' 'bios.syslinux.eltorito' 'uefi-x64.systemd-boot.e
 packages=()
 
 # Read packages from file
+PACKAGES_FILE="${SCRIPT_DIR}/packages.x86_64"
 while IFS= read -r line; do
     [[ -z "$line" || "$line" =~ ^# ]] && continue
     packages+=("$line")
-done < "${SCRIPT_DIR}/packages.x86_64"
+done < "$PACKAGES_FILE"
 
 # Files to copy to airootfs (overlay)
 # These are handled by the airootfs directory structure
@@ -101,6 +102,22 @@ kernel_cmdline_options=(
     'splash'
     'rd.udev.log_level=3'
     'systemd.show_status=auto'
+)
+
+# mkinitcpio hooks for archiso
+# These hooks ensure proper boot from ISO
+mkinitcpio_hooks=(
+    'base'
+    'udev'
+    'autodetect'
+    'modconf'
+    'kms'
+    'keyboard'
+    'keymap'
+    'consolefont'
+    'block'
+    'filesystems'
+    'fsck'
 )
 
 # Overlay directories to include

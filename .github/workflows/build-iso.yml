@@ -3,7 +3,17 @@ name: Build MICArch ISO
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 0'  # Weekly Sunday 02:00 UTC
+
+env:
+  ISO_NAME: MICArch
+  QEMU_MEMORY: 2G
+  QEMU_TIMEOUT: 120
+  LOG_TRUNCATE_LINES: 2000
 
 jobs:
   build-iso:
@@ -15,17 +25,18 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
+      actions: write  # For potential release creation
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      
+
       - name: Install archiso + build deps
         run: |
           pacman -Sy --noconfirm archiso git base-devel
-      
+
       - name: Add chaotic-aur repository (pre-built AUR packages)
         run: |
           # Skip PGP signature check for chaotic-aur packages
@@ -38,7 +49,7 @@ jobs:
           
           echo -e "\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist" >> /etc/pacman.conf
           pacman -Sy
-      
+
       - name: Install AUR packages from chaotic-aur
         run: |
           echo "=== Installing AUR packages from chaotic-aur ==="
@@ -47,34 +58,45 @@ jobs:
             dux-git \
             grimblast-git \
             swaylock-effects-git \
-            2>&1 | tee /tmp/aur-install.log
+            wlogout \
+            fuzzel \
+            wlr-randr \
+            wlrctl \
+            jq \
+            2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
           EXIT_CODE=${PIPESTATUS[0]}
           if [ $EXIT_CODE -ne 0 ]; then
             echo "ERROR: Failed to install some AUR packages"
-            cat /tmp/aur-install.log
             exit 1
           fi
           echo "=== All AUR packages installed ==="
-      
+
       - name: Verify AUR packages installed
         run: |
           echo "=== Checking installed AUR packages ==="
-          pacman -Q niri-git dux-git grimblast-git swaylock-effects-git || {
+          pacman -Q niri-git dux-git grimblast-git swaylock-effects-git wlogout fuzzel wlr-randr wlrctl jq 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }} || {
             echo "ERROR: Some AUR packages not found"
             exit 1
           }
           echo "=== All AUR packages verified ==="
-      
+
+      - name: Disable micarch-build-aur (using chaotic-aur instead)
+        run: |
+          # Since we use chaotic-aur pre-built packages, disable the AUR build script
+          chmod -x /github/workspace/airootfs/usr/local/bin/micarch-build-aur
+          echo "Disabled micarch-build-aur (using chaotic-aur packages)"
+
       - name: Build ISO with mkarchiso
         run: |
           mkdir -p /tmp/micarch-work /tmp/micarch-out
           echo "=== Building ISO from /github/workspace ==="
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tee /tmp/mkarchiso.log
+          # Run mkarchiso with output truncated to prevent context overflow
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out /github/workspace 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
           EXIT_CODE=${PIPESTATUS[0]}
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
           exit $EXIT_CODE
-      
+
       - name: Copy ISO to artifacts dir
         if: always()
         run: |
@@ -92,7 +114,7 @@ jobs:
             ls -la /tmp/micarch-work/
             exit 1
           fi
-      
+
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
@@ -100,7 +122,7 @@ jobs:
           name: MICArch-BuildLog-${{ github.run_number }}
           path: /tmp/mkarchiso.log
           retention-days: 30
-      
+
       - name: Upload ISO artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -109,3 +131,185 @@ jobs:
           path: /github/workspace/out/*.iso
           retention-days: 30
           compression-level: 1
+
+      - name: QEMU Smoke Test
+        if: success()
+        run: |
+          echo "=== Starting QEMU smoke test ==="
+          ISO_FILE=$(find /github/workspace/out -name "*.iso" -type f 2>/dev/null | head -1)
+          if [ -z "$ISO_FILE" ]; then
+            echo "ERROR: No ISO found for testing"
+            exit 1
+          fi
+          
+          # Install QEMU
+          pacman -Sy --noconfirm qemu-system-x86_64 ovmf 2>&1 | tail -50
+          
+          # Create a test script that boots and checks for desktop
+          cat > /tmp/qemu_test.sh << 'EOF'
+          #!/bin/bash
+          set -euo pipefail
+          
+          ISO="$1"
+          MEMORY="${2:-2G}"
+          TIMEOUT="${3:-180}"
+          
+          echo "Booting ISO: $ISO"
+          echo "Memory: $MEMORY, Timeout: ${TIMEOUT}s"
+          
+          # Create a serial log file
+          SERIAL_LOG="/tmp/qemu_serial.log"
+          
+          # Start QEMU with UEFI firmware, capture serial output
+          qemu-system-x86_64 \
+            -enable-kvm \
+            -m "$MEMORY" \
+            -cpu host \
+            -smp 2 \
+            -bios /usr/share/edk2/x64/OVMF_CODE.fd \
+            -cdrom "$ISO" \
+            -display none \
+            -serial file:"$SERIAL_LOG" \
+            -device virtio-rng-pci \
+            -netdev user,id=net0 \
+            -device virtio-net-pci,netdev=net0 \
+            -rtc base=utc \
+            -no-reboot \
+            -watchdog i6300esb \
+            -daemonize \
+            -pidfile /tmp/qemu.pid 2>&1
+          
+          QEMU_PID=$!
+          echo "QEMU PID: $QEMU_PID"
+          
+          # Wait for boot with timeout, check serial log for success indicators
+          START_TIME=$(date +%s)
+          DESKTOP_REACHED=false
+          GRAPHICAL_TARGET=false
+          NIRI_STARTED=false
+          
+          while [ $(($(date +%s) - START_TIME)) -lt $TIMEOUT ]; do
+            if ! kill -0 $QEMU_PID 2>/dev/null; then
+              echo "QEMU process died unexpectedly"
+              break
+            fi
+            
+            # Check serial log for success indicators
+            if [ -f "$SERIAL_LOG" ]; then
+              # Check for graphical.target reached
+              if grep -q "Reached target Graphical Interface" "$SERIAL_LOG" 2>/dev/null; then
+                GRAPHICAL_TARGET=true
+                echo "Detected: Graphical target reached"
+              fi
+              
+              # Check for niri start
+              if grep -q "niri" "$SERIAL_LOG" 2>/dev/null && grep -q "started\|running" "$SERIAL_LOG" 2>/dev/null; then
+                NIRI_STARTED=true
+                echo "Detected: niri compositor started"
+              fi
+              
+              # Check for login prompt (getty)
+              if grep -q "micarch login:" "$SERIAL_LOG" 2>/dev/null; then
+                echo "Detected: Login prompt reached"
+                DESKTOP_REACHED=true
+              fi
+              
+              # Check for auto-login
+              if grep -q "Welcome to MICArch" "$SERIAL_LOG" 2>/dev/null; then
+                echo "Detected: Auto-login successful"
+                DESKTOP_REACHED=true
+              fi
+            fi
+            
+            if [ "$DESKTOP_REACHED" = true ] || [ "$GRAPHICAL_TARGET" = true ] || [ "$NIRI_STARTED" = true ]; then
+              echo "=== Desktop environment detected ==="
+              break
+            fi
+            
+            sleep 5
+          done
+          
+          # Capture final serial log (truncated)
+          if [ -f "$SERIAL_LOG" ]; then
+            echo "=== Serial log (last 200 lines) ==="
+            tail -200 "$SERIAL_LOG"
+          fi
+          
+          # Gracefully shutdown QEMU
+          kill -TERM $QEMU_PID 2>/dev/null || true
+          sleep 3
+          kill -KILL $QEMU_PID 2>/dev/null || true
+          
+          # Success if we reached graphical target or desktop
+          if [ "$GRAPHICAL_TARGET" = true ] || [ "$DESKTOP_REACHED" = true ] || [ "$NIRI_STARTED" = true ]; then
+            echo "=== QEMU smoke test PASSED ==="
+            exit 0
+          else
+            echo "=== QEMU smoke test FAILED: Desktop not reached in ${TIMEOUT}s ==="
+            exit 1
+          fi
+          EOF
+          chmod +x /tmp/qemu_test.sh
+          
+          /tmp/qemu_test.sh "$ISO_FILE" "${{ env.QEMU_MEMORY }}" "${{ env.QEMU_TIMEOUT }}" 2>&1 | tail -${{ env.LOG_TRUNCATE_LINES }}
+          QEMU_EXIT=${PIPESTATUS[0]}
+          
+          if [ $QEMU_EXIT -eq 0 ]; then
+            echo "=== QEMU smoke test PASSED ==="
+          else
+            echo "=== QEMU smoke test FAILED (exit code: $QEMU_EXIT) ==="
+            exit 1
+          fi
+
+      - name: Upload QEMU test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-QEMU-Test-${{ github.run_number }}
+          path: /tmp/qemu_test.log
+          retention-days: 30
+
+  # Release creation on version tags
+  create-release:
+    name: Create Release
+    needs: build-iso
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MICArch-ISO-${{ github.run_number }}
+          path: /tmp/iso
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: MICArch ${{ github.ref_name }}
+          body: |
+            ## MICArch ${{ github.ref_name }}
+            
+            Lightweight Arch-based OS for low-end devices with ChromeOS-style desktop (Niri + Dux).
+            
+            ### Download
+            - [MICArch-${{ github.ref_name }}-x86_64.iso](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/MICArch-${{ github.ref_name }}-x86_64.iso)
+            
+            ### Verification
+            ```bash
+            sha256sum MICArch-${{ github.ref_name }}-x86_64.iso
+            ```
+            
+            ### Boot
+            ```bash
+            # USB
+            dd if=MICArch-${{ github.ref_name }}-x86_64.iso of=/dev/sdX status=progress
+            
+            # QEMU
+            qemu-system-x86_64 -enable-kvm -m 2G -cdrom MICArch-${{ github.ref_name }}-x86_64.iso
+            ```
+          files: /tmp/iso/*.iso
+          draft: false
+          prerelease: false

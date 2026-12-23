@@ -12,13 +12,17 @@ echo "=========================================="
 pacman -Sy
 
 # Install base packages from packages.x86_64
-PACKAGES_FILE="/packages.x86_64/packages"
+# archiso copies the profile to /etc/archiso.d/<profile_name>/
+PACKAGES_FILE="/etc/archiso.d/MICArch/packages.x86_64"
 if [ -f "$PACKAGES_FILE" ]; then
     echo "Installing packages from $PACKAGES_FILE"
     # Filter out comments and empty lines
     grep -v '^#' "$PACKAGES_FILE" | grep -v '^$' | pacman -S --needed --noconfirm -
+elif [ -f "/packages.x86_64" ]; then
+    echo "Installing packages from /packages.x86_64"
+    grep -v '^#' "/packages.x86_64" | grep -v '^$' | pacman -S --needed --noconfirm -
 else
-    echo "WARNING: $PACKAGES_FILE not found"
+    echo "WARNING: No packages file found at /etc/archiso.d/MICArch/packages.x86_64 or /packages.x86_64"
 fi
 
 # Build and install AUR packages
