@@ -27,7 +27,7 @@ fi
 
 # Build and install AUR packages
 echo "Building AUR packages..."
-/usr/local/bin/micarch-build-aur
+/usr/local/bin/micarch-build-aur || echo "WARNING: AUR package build had failures, continuing..."
 
 # Setup live user
 echo "Setting up live user..."

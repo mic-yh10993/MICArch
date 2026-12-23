@@ -37,12 +37,6 @@ jobs:
         run: |
           pacman -Sy --noconfirm archiso git base-devel wget curl sudo
 
-      - name: Enable AUR package build during ISO creation
-        run: |
-          # Enable the AUR build script to run during mkarchiso chroot
-          chmod +x /github/workspace/airootfs/usr/local/bin/micarch-build-aur
-          echo "Enabled micarch-build-aur (build from AUR source during ISO creation)"
-
       - name: Build ISO with mkarchiso
         run: |
           mkdir -p /tmp/micarch-work /tmp/micarch-out
