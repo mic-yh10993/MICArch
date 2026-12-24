@@ -111,7 +111,6 @@ kernel_cmdline_options=(
 mkinitcpio_hooks=(
     'base'
     'udev'
-    'autodetect'
     'modconf'
     'kms'
     'keyboard'
