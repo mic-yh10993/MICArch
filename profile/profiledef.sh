@@ -16,7 +16,7 @@ arch="x86_64"
 iso_name="MICArch"
 
 # ISO label (max 32 chars)
-iso_label="MICARCH_$(date +%Y%m)"
+iso_label="MICARCH"
 
 # ISO UUID
 iso_uuid="$(date +%Y-%m-%d)"
