@@ -57,7 +57,6 @@ enable_services=(
     'firewalld.service'
     'accounts-daemon.service'
     'upower.service'
-    'seatd.service'
     'micarch-setup-user.service'
 )
 
