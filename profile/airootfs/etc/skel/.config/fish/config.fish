@@ -70,6 +70,11 @@ if type -q fzf
     source /usr/share/fzf/completion.fish
 end
 
+# Auto-start niri compositor on tty1 (live session graphical login)
+if [ "$(tty)" = "/dev/tty1" ] && status is-interactive
+    exec niri
+end
+
 # Welcome message
 if status is-interactive
     if type -q fastfetch

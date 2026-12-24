@@ -11,4 +11,5 @@ ExecStartPost=/bin/touch /etc/micarch-setup-done
 RemainAfterExit=yes
 
 [Install]
-WantedBy=graphical.target
+WantedBy=multi-user.target
+Wants=graphical.target
