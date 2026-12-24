@@ -34,6 +34,10 @@ ExecStart=
 ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
 EOF
 
+# Enable getty on ttyS0 so the serial console autologin actually starts
+systemctl enable getty@ttyS0.service
+systemctl start getty@ttyS0.service 2>/dev/null || true
+
 # Enable graphical target by default
 systemctl set-default graphical.target
 
