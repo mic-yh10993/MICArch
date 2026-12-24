@@ -8,7 +8,7 @@ ConditionPathExists=!/etc/micarch-setup-done
 Type=oneshot
 ExecStart=/usr/local/bin/micarch-setup-user
 ExecStartPost=/bin/touch /etc/micarch-setup-done
-ExecStartPost=/usr/bin/systemctl start getty@ttyS0.service
+ExecStartPost=/usr/bin/systemctl start micarch-ttyS0-autologin.service
 RemainAfterExit=yes
 
 [Install]
