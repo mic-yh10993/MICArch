@@ -26,6 +26,14 @@ ExecStart=
 ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
 EOF
 
+# Create autologin for ttyS0 (QEMU serial console)
+mkdir -p /etc/systemd/system/getty@ttyS0.service.d
+cat > /etc/systemd/system/getty@ttyS0.service.d/autologin.conf << EOF
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
+EOF
+
 # Enable graphical target by default
 systemctl set-default graphical.target
 

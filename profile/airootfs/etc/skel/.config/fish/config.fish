@@ -70,8 +70,8 @@ if type -q fzf
     source /usr/share/fzf/completion.fish
 end
 
-# Auto-start niri compositor on tty1 (live session graphical login)
-if [ "$(tty)" = "/dev/tty1" ] && status is-interactive
+# Auto-start niri compositor on tty1 or ttyS0 (live session graphical login)
+if [ "$(tty)" = "/dev/tty1" ] || [ "$(tty)" = "/dev/ttyS0" ] && status is-interactive
     exec niri
 end
 
