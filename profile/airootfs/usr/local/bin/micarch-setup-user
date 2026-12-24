@@ -29,9 +29,10 @@ EOF
 # getty@ttyS0 autologin + enable is handled statically at build time
 # (profile/airootfs/etc/systemd/system/getty@ttyS0.service.d/autologin.conf
 #  + multi-user.target.wants symlink + profiledef.sh enable_services).
-# Re-ensure enablement in live session for safety:
+# Additionally start agetty directly on ttyS0 as a background process
+# for immediate serial console autologin in the live session:
+nohup /usr/bin/agetty --autologin micarch --noclear /dev/ttyS0 115200 linux >/dev/null 2>&1 &
 systemctl enable getty@ttyS0.service 2>/dev/null || true
-systemctl start getty@ttyS0.service 2>/dev/null || true
 
 # Enable graphical target by default
 systemctl set-default graphical.target
