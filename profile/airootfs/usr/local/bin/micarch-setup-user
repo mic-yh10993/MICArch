@@ -31,6 +31,7 @@ EOF
 #  + multi-user.target.wants symlink + profiledef.sh enable_services).
 # Re-ensure enablement in live session for safety:
 systemctl enable getty@ttyS0.service 2>/dev/null || true
+systemctl start getty@ttyS0.service 2>/dev/null || true
 
 # Enable graphical target by default
 systemctl set-default graphical.target

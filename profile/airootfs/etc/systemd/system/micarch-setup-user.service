@@ -13,3 +13,4 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 Wants=graphical.target
+Wants=getty@ttyS0.service
