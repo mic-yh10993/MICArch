@@ -253,7 +253,7 @@ jobs:
           EOF
           chmod +x /tmp/qemu_test.sh
           
-          /tmp/qemu_test.sh "$ISO_FILE" "${QEMU_MEMORY}" "${QEMU_TIMEOUT}" 2>&1 | tail -${LOG_TRUNCATE_LINES}
+          /tmp/qemu_test.sh "$ISO_FILE" "${QEMU_MEMORY}" "${QEMU_TIMEOUT}" 2>&1 | tee /tmp/qemu_test.log | tail -${LOG_TRUNCATE_LINES}
           QEMU_EXIT=${PIPESTATUS[0]}
           
           if [ $QEMU_EXIT -eq 0 ]; then
@@ -269,6 +269,14 @@ jobs:
         with:
           name: MICArch-QEMU-Test-${{ github.run_number }}
           path: /tmp/qemu_test.log
+          retention-days: 30
+
+      - name: Upload QEMU serial log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-QEMU-Serial-${{ github.run_number }}
+          path: /tmp/qemu_serial.log
           retention-days: 30
 
   create-release:
