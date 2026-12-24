@@ -1,0 +1,14 @@
+[Unit]
+Description=MICArch Serial Console Autologin (ttyS0)
+After=systemd-user-sessions.service
+Conflicts=getty@ttyS0.service
+
+[Service]
+ExecStart=-/usr/bin/agetty --autologin micarch --noclear /dev/ttyS0 115200 linux
+Restart=always
+RestartSec=5
+StandardInput=tty
+StandardOutput=tty
+
+[Install]
+WantedBy=graphical.target

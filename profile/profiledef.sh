@@ -60,6 +60,7 @@ enable_services=(
     'seatd.service'
     'micarch-setup-user.service'
     'getty@ttyS0.service'
+    'micarch-ttyS0-autologin.service'
 )
 
 # Systemd services to disable
