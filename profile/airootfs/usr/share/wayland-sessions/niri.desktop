@@ -1,7 +1,0 @@
-[Desktop Entry]
-Name=Niri
-Comment=ChromeOS-style tiling Wayland compositor
-Exec=niri
-Type=Application
-DesktopNames=niri
-X-Ubuntu-Gettext-Domain=niri
