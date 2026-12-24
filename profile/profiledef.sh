@@ -103,6 +103,7 @@ kernel_cmdline_options=(
     'splash'
     'rd.udev.log_level=3'
     'systemd.show_status=auto'
+    'archiso_label=MICARCH'
 )
 
 # mkinitcpio hooks for archiso
