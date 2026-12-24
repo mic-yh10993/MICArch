@@ -35,6 +35,8 @@ jobs:
 
       - name: Install archiso + build deps
         run: |
+          pacman-key --init 2>&1 | tail -${LOG_TRUNCATE_LINES}
+          pacman-key --populate archlinux 2>&1 | tail -${LOG_TRUNCATE_LINES}
           pacman -Sy --noconfirm archiso git base-devel wget curl sudo qemu-system-x86 ovmf 2>&1 | tail -${LOG_TRUNCATE_LINES}
 
       - name: Build ISO with mkarchiso
@@ -52,8 +54,8 @@ jobs:
           mkdir -p /tmp/micarch-work /tmp/micarch-out
           echo "=== Building ISO from ${GITHUB_WORKSPACE}/profile ==="
           set -x
-          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "${GITHUB_WORKSPACE}/profile"
-          EXIT_CODE=$?
+          mkarchiso -v -w /tmp/micarch-work -o /tmp/micarch-out "${GITHUB_WORKSPACE}/profile" 2>&1 | tee /tmp/mkarchiso.log
+          EXIT_CODE=${PIPESTATUS[0]}
           set +x
           echo "=== Build complete (exit code: $EXIT_CODE) ==="
           ls -lh /tmp/micarch-out/ || echo "No files in output directory"
