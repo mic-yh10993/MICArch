@@ -26,17 +26,11 @@ ExecStart=
 ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
 EOF
 
-# Create autologin for ttyS0 (QEMU serial console)
-mkdir -p /etc/systemd/system/getty@ttyS0.service.d
-cat > /etc/systemd/system/getty@ttyS0.service.d/autologin.conf << EOF
-[Service]
-ExecStart=
-ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
-EOF
-
-# Enable getty on ttyS0 so the serial console autologin actually starts
-systemctl enable getty@ttyS0.service
-systemctl start getty@ttyS0.service 2>/dev/null || true
+# getty@ttyS0 autologin + enable is handled statically at build time
+# (profile/airootfs/etc/systemd/system/getty@ttyS0.service.d/autologin.conf
+#  + multi-user.target.wants symlink + profiledef.sh enable_services).
+# Re-ensure enablement in live session for safety:
+systemctl enable getty@ttyS0.service 2>/dev/null || true
 
 # Enable graphical target by default
 systemctl set-default graphical.target
