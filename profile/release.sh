@@ -10,18 +10,16 @@ if [ -z "$TOKEN" ]; then
     exit 1
 fi
 
-# Authenticate gh CLI
-echo "${TOKEN}" | gh auth login --with-token >/dev/null 2>&1
+# gh CLI auto-reads GH_TOKEN from environment
+export GH_TOKEN="${TOKEN}"
 
 ISO_DIR="${GITHUB_WORKSPACE:-/tmp}/out"
 TAG_NAME="${GITHUB_REF_NAME:-v1.0.0}"
 REPO="${GITHUB_REPOSITORY}"
 
-echo "=== Release script debug ==="
-echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
-echo "GITHUB_REF_NAME=$TAG_NAME"
-echo "GITHUB_REPOSITORY=$REPO"
-echo "gh version: $(gh --version 2>&1 | head -1)"
+echo "=== Release script ==="
+echo "TAG_NAME=$TAG_NAME"
+echo "REPO=$REPO"
 
 ISO_FILE=$(find "$ISO_DIR" -name "*.iso" -type f | head -1)
 if [ -z "$ISO_FILE" ]; then
@@ -31,13 +29,13 @@ fi
 
 echo "Found ISO: $ISO_FILE ($(du -h "$ISO_FILE" | cut -f1))"
 
-# Split ISO into <= 1500MB chunks (under GitHub 2GB release asset limit)
+# Split ISO into <= 1500MB chunks
 mkdir -p "$ISO_DIR/chunks"
 split -b 1500m "$ISO_FILE" "$ISO_DIR/chunks/MICArch-${TAG_NAME}-x86_64.iso.part."
 echo "ISO chunks:"
 ls -lh "$ISO_DIR/chunks/"
 
-# Check if release exists for this tag
+# Check existing release
 echo "Checking existing release $TAG_NAME ..."
 if gh release view "$TAG_NAME" >/dev/null 2>&1; then
     echo "Release exists, deleting..."
@@ -55,15 +53,10 @@ Download all chunk files below, then reconstruct:
 cat MICArch-${TAG_NAME}-x86_64.iso.part.* > MICArch-${TAG_NAME}-x86_64.iso
 
 # QEMU
-qemu-system-x86_64 -enable-kvm -m 2G -cdrom MICArch-${TAG_NAME}-x86_64.iso
-
-Build Status:
-- QEMU smoke test: PASSED
-- ttyS0 autologin: micarch
-- Hostname: micarch" \
+qemu-system-x86_64 -enable-kvm -m 2G -cdrom MICArch-${TAG_NAME}-x86_64.iso" \
     --draft=false --prerelease=false
 
-# Upload each chunk as a separate release asset (< 2GB each)
+# Upload chunks
 for chunk in "$ISO_DIR"/chunks/*; do
     [ -f "$chunk" ] || continue
     CHUNK_NAME=$(basename "$chunk")
@@ -71,5 +64,4 @@ for chunk in "$ISO_DIR"/chunks/*; do
     gh release upload "$TAG_NAME" "$chunk"
 done
 
-echo "Release $TAG_NAME created with ISO chunks"
-echo "Download at: https://github.com/${REPO}/releases/tag/${TAG_NAME}"
+echo "Release $TAG_NAME done"
