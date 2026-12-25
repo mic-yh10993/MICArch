@@ -11,7 +11,9 @@ sed -i 's/^MODULES=.*/MODULES=(sr_mod cdrom iso9660 ata_piix)/' /etc/mkinitcpio.
 grep -q '^MODULES=' /etc/mkinitcpio.conf || echo 'MODULES=(sr_mod cdrom isofs ata_piix)' >> /etc/mkinitcpio.conf
 
 # Regenerate initramfs with archiso hook
-mkinitcpio -P
+mkinitcpio -P || true
 
 # Mask systemd-firstboot.service to skip interactive timezone setup
+# This symlink overrides the service unit, pointing it to /dev/null so it never runs.
+# Created both here and as a static overlay file in airootfs/etc/systemd/system/.
 ln -sf /dev/null /etc/systemd/system/systemd-firstboot.service
