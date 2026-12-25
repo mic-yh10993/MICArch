@@ -21,7 +21,15 @@ split -b 1500m "$ISO_FILE" "$ISO_DIR/chunks/MICArch-${TAG_NAME}-x86_64.iso.part.
 echo "ISO chunks:"
 ls -lh "$ISO_DIR/chunks/"
 
+# Delete existing release for this tag if present (to allow recreation)
+echo "Checking for existing release $TAG_NAME ..."
+if gh release view "$TAG_NAME" --json id 2>/dev/null | grep -q '"id"'; then
+    echo "Release $TAG_NAME already exists, deleting it..."
+    gh release delete "$TAG_NAME" --yes || true
+fi
+
 # Create release
+echo "Creating release $TAG_NAME ..."
 gh release create "$TAG_NAME" \
     --title "MICArch $TAG_NAME" \
     --notes "MICArch $TAG_NAME release ISO
