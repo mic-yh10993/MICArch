@@ -38,7 +38,7 @@ jobs:
         run: |
           pacman-key --init 2>&1 | tail -${LOG_TRUNCATE_LINES}
           pacman-key --populate archlinux 2>&1 | tail -${LOG_TRUNCATE_LINES}
-          pacman -Sy --noconfirm archiso git base-devel wget curl sudo qemu-system-x86 ovmf github-cli 2>&1 | tail -${LOG_TRUNCATE_LINES}
+          pacman -Sy --noconfirm archiso git base-devel wget curl sudo qemu-system-x86 ovmf github-cli python3 2>&1 | tail -${LOG_TRUNCATE_LINES}
 
       - name: Build ISO with mkarchiso
         run: |
