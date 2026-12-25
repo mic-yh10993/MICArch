@@ -66,6 +66,7 @@ enable_services=(
 disable_services=(
     'systemd-rfkill.service'
     'systemd-rfkill.socket'
+    'systemd-firstboot.service'
 )
 
 # File permissions to set
