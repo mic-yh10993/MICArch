@@ -81,9 +81,8 @@ jobs:
       - name: QEMU Smoke Test
         if: success()
         run: |
+          ISO_FILE=$(find "${GITHUB_WORKSPACE}/out" -name "*.iso" -type f | head -1)
           bash "${GITHUB_WORKSPACE}/profile/qemu_test.sh" "$ISO_FILE" "${QEMU_MEMORY}" "${QEMU_TIMEOUT}" 2>&1 | tee /tmp/qemu_test.log | tail -${LOG_TRUNCATE_LINES}
-        env:
-          ISO_FILE: "${GITHUB_WORKSPACE}/out/${ISO_NAME}--x86_64.iso"
 
       - name: Upload QEMU test log
         if: always()
