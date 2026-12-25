@@ -87,7 +87,7 @@ jobs:
           path: /tmp/mkarchiso.log
           retention-days: 30
 
-      - name: Upload ISO artifact
+      - name: Split ISO into chunks
         if: always()
         run: |
           ISO_FILE=$(find "${GITHUB_WORKSPACE}/out" -name "*.iso" -type f 2>/dev/null | head -1)
@@ -97,19 +97,75 @@ jobs:
           fi
           echo "Found ISO: $ISO_FILE ($(du -h "$ISO_FILE" | cut -f1))"
           # Split ISO into <= 500MB chunks to stay under the 2GB artifact file limit
-          # and avoid upload-artifact v4 issues with very large files
           mkdir -p "${GITHUB_WORKSPACE}/out/chunks"
+          rm -f "${GITHUB_WORKSPACE}/out/chunks"/*
           split -b 500m "${ISO_FILE}" "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part."
           echo "ISO chunks:"
           ls -lh "${GITHUB_WORKSPACE}/out/chunks/"
-      - name: Upload ISO chunks
+      - name: Upload ISO chunk 1
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: MICArch-ISO-Chunks-${{ github.run_number }}
-          path: "${GITHUB_WORKSPACE}/out/chunks/*"
+          name: MICArch-ISO-Chunk-1-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.aa"
           retention-days: 30
-          compression-level: 1
+      - name: Upload ISO chunk 2
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-ISO-Chunk-2-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.ab"
+          retention-days: 30
+      - name: Upload ISO chunk 3
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-ISO-Chunk-3-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.ac"
+          retention-days: 30
+      - name: Upload ISO chunk 4
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-ISO-Chunk-4-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.ad"
+          retention-days: 30
+      - name: Upload ISO chunk 5
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-ISO-Chunk-5-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.ae"
+          retention-days: 30
+      - name: Upload ISO chunk 6
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-ISO-Chunk-6-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.af"
+          retention-days: 30
+      - name: Upload ISO chunk 7
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-ISO-Chunk-7-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.ag"
+          retention-days: 30
+      - name: Upload ISO chunk 8
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: MICArch-ISO-Chunk-8-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part.ah"
+          retention-days: 30
 
       - name: QEMU Smoke Test
         if: success()
