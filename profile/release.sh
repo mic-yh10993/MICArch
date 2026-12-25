@@ -17,9 +17,16 @@ ISO_DIR="${GITHUB_WORKSPACE:-/tmp}/out"
 TAG_NAME="${GITHUB_REF_NAME:-v1.0.0}"
 REPO="${GITHUB_REPOSITORY}"
 
-echo "=== Release script ==="
+echo "=== Release script debug ==="
 echo "TAG_NAME=$TAG_NAME"
 echo "REPO=$REPO"
+echo "GH_TOKEN set: yes"
+which gh || { echo "ERROR: gh CLI not found"; exit 1; }
+gh --version 2>&1 | head -1 || { echo "ERROR: gh version failed"; exit 1; }
+
+# Verify gh authentication
+echo "Verifying gh authentication ..."
+gh auth status 2>&1 || { echo "ERROR: gh not authenticated"; exit 1; }
 
 ISO_FILE=$(find "$ISO_DIR" -name "*.iso" -type f | head -1)
 if [ -z "$ISO_FILE" ]; then
@@ -39,7 +46,7 @@ ls -lh "$ISO_DIR/chunks/"
 echo "Checking existing release $TAG_NAME ..."
 if gh release view "$TAG_NAME" >/dev/null 2>&1; then
     echo "Release exists, deleting..."
-    gh release delete "$TAG_NAME" --yes
+    gh release delete "$TAG_NAME" --yes || { echo "ERROR: Delete failed"; exit 1; }
 fi
 
 # Create release
@@ -54,14 +61,15 @@ cat MICArch-${TAG_NAME}-x86_64.iso.part.* > MICArch-${TAG_NAME}-x86_64.iso
 
 # QEMU
 qemu-system-x86_64 -enable-kvm -m 2G -cdrom MICArch-${TAG_NAME}-x86_64.iso" \
-    --draft=false --prerelease=false
+    --draft=false --prerelease=false || { echo "ERROR: Release create failed"; exit 1; }
 
 # Upload chunks
 for chunk in "$ISO_DIR"/chunks/*; do
     [ -f "$chunk" ] || continue
     CHUNK_NAME=$(basename "$chunk")
     echo "Uploading asset: $CHUNK_NAME ..."
-    gh release upload "$TAG_NAME" "$chunk"
+    gh release upload "$TAG_NAME" "$chunk" || { echo "ERROR: Upload failed: $CHUNK_NAME"; exit 1; }
 done
 
 echo "Release $TAG_NAME done"
+echo "Download at: https://github.com/${REPO}/releases/tag/${TAG_NAME}"
