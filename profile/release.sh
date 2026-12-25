@@ -8,7 +8,7 @@ ISO_DIR="${GITHUB_WORKSPACE:-/tmp}/out"
 TAG_NAME="${GITHUB_REF_NAME:-v1.0.0}"
 REPO="${GITHUB_REPOSITORY}"
 API="https://api.github.com/repos/${REPO}"
-AUTH_HEADER="Authorization: Bearer ${{ github.token }}"
+TOKEN="${GH_TOKEN:-${GITHUB_TOKEN}}"
 
 ISO_FILE=$(find "$ISO_DIR" -name "*.iso" -type f | head -1)
 if [ -z "$ISO_FILE" ]; then
@@ -26,7 +26,7 @@ ls -lh "$ISO_DIR/chunks/"
 
 # Delete existing release for this tag if present (to allow recreation)
 echo "Checking for existing release $TAG_NAME ..."
-EXISTING_ID=$(curl -sL -H "${AUTH_HEADER}" "${API}/releases/tags/${TAG_NAME}" | python3 -c "
+EXISTING_ID=$(curl -sL -H "Authorization: Bearer ${TOKEN}" "${API}/releases/tags/${TAG_NAME}" | python3 -c "
 import sys, json
 try:
     data = json.load(sys.stdin)
@@ -36,13 +36,13 @@ except:
 ")
 if [ -n "$EXISTING_ID" ]; then
     echo "Release $TAG_NAME already exists (id=$EXISTING_ID), deleting it..."
-    curl -sL -X DELETE -H "${AUTH_HEADER}" "${API}/releases/${EXISTING_ID}"
+    curl -sL -X DELETE -H "Authorization: Bearer ${TOKEN}" "${API}/releases/${EXISTING_ID}"
     echo ""
 fi
 
 # Create release
 echo "Creating release $TAG_NAME ..."
-CREATE_RESP=$(curl -sL -X POST -H "${AUTH_HEADER}" \
+CREATE_RESP=$(curl -sL -X POST -H "Authorization: Bearer ${TOKEN}" \
     -H "Content-Type: application/json" \
     -d "{
         \"tag_name\": \"${TAG_NAME}\",
@@ -87,7 +87,7 @@ for chunk in "$ISO_DIR"/chunks/*; do
     [ -f "$chunk" ] || continue
     CHUNK_NAME=$(basename "$chunk")
     echo "Uploading asset: $CHUNK_NAME ..."
-    curl -sL -X POST -H "${AUTH_HEADER}" \
+    curl -sL -X POST -H "Authorization: Bearer ${TOKEN}" \
         -H "Content-Type: application/octet-stream" \
         --data-binary "@$chunk" \
         "${UPLOAD_URL}?name=${CHUNK_NAME}" > /dev/null
