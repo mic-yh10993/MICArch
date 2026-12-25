@@ -96,9 +96,10 @@ jobs:
             exit 1
           fi
           echo "Found ISO: $ISO_FILE ($(du -h "$ISO_FILE" | cut -f1))"
-          # Split ISO into <= 1800MB chunks to stay under the 2GB artifact file limit
+          # Split ISO into <= 500MB chunks to stay under the 2GB artifact file limit
+          # and avoid upload-artifact v4 issues with very large files
           mkdir -p "${GITHUB_WORKSPACE}/out/chunks"
-          split -b 1800m "${ISO_FILE}" "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part."
+          split -b 500m "${ISO_FILE}" "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part."
           echo "ISO chunks:"
           ls -lh "${GITHUB_WORKSPACE}/out/chunks/"
       - name: Upload ISO chunks
