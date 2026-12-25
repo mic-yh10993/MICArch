@@ -7,7 +7,7 @@ set -euo pipefail
 sed -i 's/^HOOKS=(.*/HOOKS=(base udev modconf kms keyboard keymap consolefont block archiso filesystems fsck)/' /etc/mkinitcpio.conf
 
 # Ensure CD-ROM drivers are included in initramfs for QEMU boot (replace any existing MODULES line)
-sed -i 's/^MODULES=.*/MODULES=(sr_mod cdrom isofs ata_piix)/' /etc/mkinitcpio.conf
+sed -i 's/^MODULES=.*/MODULES=(sr_mod cdrom iso9660 ata_piix)/' /etc/mkinitcpio.conf
 grep -q '^MODULES=' /etc/mkinitcpio.conf || echo 'MODULES=(sr_mod cdrom isofs ata_piix)' >> /etc/mkinitcpio.conf
 
 # Regenerate initramfs with archiso hook
