@@ -23,7 +23,7 @@ ls -lh "$ISO_DIR/chunks/"
 
 # Delete existing release for this tag if present (to allow recreation)
 echo "Checking for existing release $TAG_NAME ..."
-if gh release view "$TAG_NAME" --json id 2>/dev/null | grep -q '"id"'; then
+if gh release view "$TAG_NAME" >/dev/null 2>&1; then
     echo "Release $TAG_NAME already exists, deleting it..."
     gh release delete "$TAG_NAME" --yes || true
 fi
