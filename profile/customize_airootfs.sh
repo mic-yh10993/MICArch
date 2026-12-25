@@ -12,3 +12,6 @@ grep -q '^MODULES=' /etc/mkinitcpio.conf || echo 'MODULES=(sr_mod cdrom isofs at
 
 # Regenerate initramfs with archiso hook
 mkinitcpio -P
+
+# Mask systemd-firstboot.service to skip interactive timezone setup
+ln -sf /dev/null /etc/systemd/system/systemd-firstboot.service
