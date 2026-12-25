@@ -89,10 +89,24 @@ jobs:
 
       - name: Upload ISO artifact
         if: always()
+        run: |
+          ISO_FILE=$(find "${GITHUB_WORKSPACE}/out" -name "*.iso" -type f 2>/dev/null | head -1)
+          if [ -z "$ISO_FILE" ]; then
+            echo "ERROR: No ISO found"
+            exit 1
+          fi
+          echo "Found ISO: $ISO_FILE ($(du -h "$ISO_FILE" | cut -f1))"
+          # Split ISO into <= 1800MB chunks to stay under the 2GB artifact file limit
+          mkdir -p "${GITHUB_WORKSPACE}/out/chunks"
+          split -b 1800m "${ISO_FILE}" "${GITHUB_WORKSPACE}/out/chunks/MICArch--x86_64.iso.part."
+          echo "ISO chunks:"
+          ls -lh "${GITHUB_WORKSPACE}/out/chunks/"
+      - name: Upload ISO chunks
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MICArch-ISO-${{ github.run_number }}
-          path: "${GITHUB_WORKSPACE}/out/*.iso"
+          name: MICArch-ISO-Chunks-${{ github.run_number }}
+          path: "${GITHUB_WORKSPACE}/out/chunks/*"
           retention-days: 30
           compression-level: 1
 
