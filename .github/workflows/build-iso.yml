@@ -107,5 +107,7 @@ jobs:
           bash "${GITHUB_WORKSPACE}/profile/release.sh"
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           GITHUB_WORKSPACE: "${GITHUB_WORKSPACE}"
           GITHUB_REF_NAME: "${{ github.ref_name }}"
+          GITHUB_REPOSITORY: "${{ github.repository }}"
