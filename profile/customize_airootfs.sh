@@ -17,3 +17,57 @@ mkinitcpio -P || true
 # This symlink overrides the service unit, pointing it to /dev/null so it never runs.
 # Created both here and as a static overlay file in airootfs/etc/systemd/system/.
 ln -sf /dev/null /etc/systemd/system/systemd-firstboot.service
+
+# Pre-create the micarch live user at build time (NOT first-boot) so that
+# getty autologin can find the user immediately on first boot.
+# This fixes "User not known to the underlying authentication module" error.
+USERNAME="micarch"
+PASSWORD="micarch"
+GROUPS="wheel,network,video,audio,storage,optical,power,lp,scanner,log,sys,adm"
+
+if ! id "$USERNAME" &>/dev/null; then
+    useradd -m -G "$GROUPS" -s /bin/fish "$USERNAME"
+    echo "$USERNAME:$PASSWORD" | chpasswd
+    echo "Created user: $USERNAME"
+fi
+
+# Configure tty1 autologin (build-time, user exists now)
+mkdir -p /etc/systemd/system/getty@tty1.service.d
+cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf << EOF
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
+EOF
+
+# Configure ttyS0 autologin (build-time, serial console)
+mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
+cat > /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf << EOF
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
+EOF
+
+# Enable tty1 and ttyS0 getty autologin services
+ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/getty@tty1.service
+ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/getty@ttyS0.service
+ln -sf /etc/systemd/system/getty@tty1.service /etc/systemd/system/getty.target.wants/getty@tty1.service
+
+# Configure graphical autostart for micarch user on tty1:
+# After autologin, start niri compositor (Wayland) on tty1.
+mkdir -p /home/$USERNAME/.config/autostart
+cat > /home/$USERNAME/.config/autostart/niri.desktop << EOF
+[Desktop Entry]
+Type=Application
+Name=Niri
+Exec=niri
+OnlyShowIn=wayland;
+EOF
+chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
+
+# Set default target to graphical
+ln -sf /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target
+
+# Seatd is needed for Wayland compositor seat access
+ln -sf /usr/lib/systemd/system/seatd.service /etc/systemd/system/multi-user.target.wants/seatd.service
+
+echo "Build-time user setup complete"

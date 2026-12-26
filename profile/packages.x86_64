@@ -7,21 +7,23 @@ alacritty
 alsa-utils
 awk
 base
-base-devel
+acpi
+acpid
+adobe-source-han-sans-cn-fonts
+adobe-source-han-serif-cn-fonts
+alacritty
+alsa-utils
+awk
+base
 bash-completion
-blueman
 bluez
 bluez-utils
 btop
 btrfs-progs
 cairo
-cargo
-chromium
-cmake
 coreutils
 cryptsetup
 cups
-cups-pdf
 curl
 dhcpcd
 dmidecode
@@ -35,7 +37,6 @@ f2fs-tools
 fastfetch
 file-roller
 findutils
-firefox
 firewalld
 fish
 niri
@@ -68,7 +69,6 @@ libdrm
 libgtop
 libinput
 libnotify
-libreoffice-fresh
 librsvg
 libsecret
 libva-mesa-driver
@@ -83,7 +83,6 @@ man-pages
 mdadm
 mesa
 mesa-demos
-meson
 mkinitcpio
 archiso
 mkinitcpio-archiso
@@ -91,7 +90,6 @@ nano
 net-tools
 network-manager-applet
 networkmanager
-ninja
 nm-connection-editor
 noto-fonts
 noto-fonts-cjk
@@ -112,7 +110,6 @@ pipewire-jack
 pipewire-pulse
 pixman
 pkgconf
-pkgfile
 polkit
 powertop
 procps-ng
@@ -120,7 +117,6 @@ psmisc
 qemu-guest-agent
 reflector
 rsync
-rust
 sdparm
 seatd
 sed
@@ -128,7 +124,6 @@ sg3_utils
 smartmontools
 spice-vdagent
 syslinux
-system-config-printer
 systemd
 systemd-sysvcompat
 tar
@@ -139,7 +134,6 @@ thunar-volman
 tlp
 tlp-rdw
 ttf-dejavu
-ttf-font-awesome
 ttf-liberation
 unzip
 upower
