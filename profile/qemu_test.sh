@@ -3,7 +3,7 @@ set -euo pipefail
 
 ISO="$1"
 MEMORY="${2:-2G}"
-TIMEOUT="${3:-180}"
+TIMEOUT="${3:-300}"
 
 echo "Booting ISO: $ISO"
 echo "Memory: $MEMORY, Timeout: ${TIMEOUT}s"
@@ -83,9 +83,12 @@ fi
 echo "QEMU PID: $QEMU_PID"
 
 START_TIME=$(date +%s)
-DESKTOP_REACHED=false
+AUTOLOGIN_OK=false
 GRAPHICAL_TARGET=false
 NIRI_STARTED=false
+NIRI_OK=false
+NO_KDL_ERROR=false
+NO_PANIC=false
 
 while [ $(($(date +%s) - START_TIME)) -lt $TIMEOUT ]; do
   if ! kill -0 $QEMU_PID 2>/dev/null; then
@@ -94,29 +97,43 @@ while [ $(($(date +%s) - START_TIME)) -lt $TIMEOUT ]; do
   fi
 
   if [ -f "$SERIAL_LOG" ]; then
+    # Strict pass criteria
+    if grep -q "micarch (automatic login)" "$SERIAL_LOG" 2>/dev/null; then
+      AUTOLOGIN_OK=true
+      echo "Detected: autologin successful"
+    fi
+
+    if ! grep -q "User not known to the underlying authentication module" "$SERIAL_LOG" 2>/dev/null; then
+      :
+    fi
+
     if grep -q "Reached target Graphical Interface" "$SERIAL_LOG" 2>/dev/null; then
       GRAPHICAL_TARGET=true
       echo "Detected: Graphical target reached"
     fi
 
-    if grep -q "niri" "$SERIAL_LOG" 2>/dev/null && grep -q "started\|running" "$SERIAL_LOG" 2>/dev/null; then
+    if grep -q "niri starting version" "$SERIAL_LOG" 2>/dev/null; then
       NIRI_STARTED=true
-      echo "Detected: niri compositor started"
+      echo "Detected: niri starting"
     fi
 
-    if grep -q "micarch login:" "$SERIAL_LOG" 2>/dev/null; then
-      echo "Detected: Login prompt reached"
-      DESKTOP_REACHED=true
+    if grep -q "MICARCH_NIRI_STARTED_ON_TTY1" "$SERIAL_LOG" 2>/dev/null; then
+      NIRI_OK=true
+      echo "Detected: niri started on tty1 marker"
     fi
 
-    if grep -q "Welcome to MICArch" "$SERIAL_LOG" 2>/dev/null; then
-      echo "Detected: Auto-login successful"
-      DESKTOP_REACHED=true
+    if ! grep -q "error loading config" "$SERIAL_LOG" 2>/dev/null; then
+      NO_KDL_ERROR=true
+    fi
+
+    if ! grep -q "panicked" "$SERIAL_LOG" 2>/dev/null; then
+      NO_PANIC=true
     fi
   fi
 
-  if [ "$DESKTOP_REACHED" = true ] || [ "$GRAPHICAL_TARGET" = true ] || [ "$NIRI_STARTED" = true ]; then
-    echo "=== Desktop environment detected ==="
+  # Strict: all conditions must be met
+  if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
+    echo "=== All strict pass criteria met ==="
     break
   fi
 
@@ -132,10 +149,12 @@ kill -TERM $QEMU_PID 2>/dev/null || true
 sleep 3
 kill -KILL $QEMU_PID 2>/dev/null || true
 
-if [ "$GRAPHICAL_TARGET" = true ] || [ "$DESKTOP_REACHED" = true ] || [ "$NIRI_STARTED" = true ]; then
-  echo "=== QEMU smoke test PASSED ==="
+# Strict evaluation
+if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
+  echo "=== QEMU smoke test PASSED (strict) ==="
   exit 0
 else
-  echo "=== QEMU smoke test FAILED: Desktop not reached in ${TIMEOUT}s ==="
+  echo "=== QEMU smoke test FAILED: strict criteria not met ==="
+  echo "  autologin=$AUTOLOGIN_OK niri_ok=$NIRI_OK no_kdl_error=$NO_KDL_ERROR no_panic=$NO_PANIC"
   exit 1
 fi
