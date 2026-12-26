@@ -8,9 +8,9 @@ USERNAME="micarch"
 PASSWORD="micarch"
 GROUPS="wheel,network,video,audio,storage,optical,power,lp,scanner,log,sys,adm"
 
-# Create user if doesn't exist
+# Create user if doesn't exist (live session uses bash shell)
 if ! id "$USERNAME" &>/dev/null; then
-    useradd -m -G "$GROUPS" -s /bin/fish "$USERNAME"
+    useradd -m -G "$GROUPS" -s /bin/bash "$USERNAME"
     echo "$USERNAME:$PASSWORD" | chpasswd
     echo "Created user: $USERNAME"
 fi
@@ -18,7 +18,7 @@ fi
 # Ensure home directory permissions
 chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
 
-# Create autologin for tty1 (for live session)
+# Create autologin for tty1 (for live graphical session)
 mkdir -p /etc/systemd/system/getty@tty1.service.d
 cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf << EOF
 [Service]
@@ -26,12 +26,10 @@ ExecStart=
 ExecStart=-/usr/bin/agetty --autologin $USERNAME --noclear %I \$TERM
 EOF
 
-# getty@ttyS0 autologin + enable is handled statically at build time
-# (profile/airootfs/etc/systemd/system/getty@ttyS0.service.d/autologin.conf
-#  + multi-user.target.wants symlink + profiledef.sh enable_services).
-# Additional dedicated service for ttyS0 autologin:
-# profile/airootfs/etc/systemd/system/micarch-ttyS0-autologin.service
-systemctl enable getty@ttyS0.service 2>/dev/null || true
+# getty@ttyS0 autologin is handled statically at build time
+# (profile/airootfs/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf).
+# Do NOT enable plain getty@ttyS0 here — that would prompt for a password.
+systemctl enable getty@tty1.service 2>/dev/null || true
 
 # Enable graphical target by default
 systemctl set-default graphical.target
