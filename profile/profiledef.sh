@@ -59,7 +59,6 @@ enable_services=(
     'upower.service'
     'seatd.service'
     'micarch-setup-user.service'
-    'micarch-ttyS0-autologin.service'
 )
 
 # Systemd services to disable
@@ -105,6 +104,7 @@ kernel_cmdline_options=(
     'rd.udev.log_level=3'
     'systemd.show_status=auto'
     'archisolabel=MICARCH'
+    'console=tty1'
 )
 
 # mkinitcpio hooks for archiso
