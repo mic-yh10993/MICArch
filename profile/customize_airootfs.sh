@@ -68,12 +68,43 @@ ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/getty@tty1.ser
 ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/getty@ttyS0.service
 ln -sf /etc/systemd/system/getty@tty1.service /etc/systemd/system/getty.target.wants/getty@tty1.service
 
-# Configure niri autostart on tty1 via .bash_profile:
-# After autologin, start niri Wayland compositor on tty1 (if running on tty1).
+# Configure niri autostart on tty1 via systemd user service:
+# After autologin on tty1, start niri Wayland compositor.
+# We stop getty@tty1 first so niri can claim the TTY.
+mkdir -p /etc/systemd/system/getty@tty1.service.d
+cat > /etc/systemd/system/getty@tty1.service.d/niri-override.conf << 'EOF'
+[Service]
+ExecStartPre=-/bin/systemctl stop getty@tty1.service
+EOF
+
+# Create niri systemd user service for micarch
+mkdir -p /home/$USERNAME/.config/systemd/user
+cat > /home/$USERNAME/.config/systemd/user/niri.service << 'EOF'
+[Unit]
+Description=Niri Wayland Compositor
+Wants=seatd.service
+After=seatd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/niri
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+EOF
+
+# Enable niri user service
+mkdir -p /etc/systemd/user
+ln -sf /home/$USERNAME/.config/systemd/user/niri.service /etc/systemd/user/niri.service
+
+# Configure .bash_profile to start niri on tty1 after autologin
 mkdir -p /home/$USERNAME/.config
 cat > /home/$USERNAME/.bash_profile << 'EOF'
 # Start niri on tty1 after autologin (Wayland compositor)
 if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+    export XDG_RUNTIME_DIR=/run/user/1000
+    systemctl --user start niri.service
     exec niri
 fi
 EOF

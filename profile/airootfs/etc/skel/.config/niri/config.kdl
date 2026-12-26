@@ -1,5 +1,4 @@
 // Niri configuration for MICArch - ChromeOS-style tiling Wayland compositor
-// https://github.com/YaLTeR/niri
 
 // Input settings
 input {
@@ -10,52 +9,30 @@ input {
         repeat-rate 25
         repeat-delay 300
     }
-    mouse {
-        accel-profile "flat"
-        sensitivity 0.5
-        scroll-factor 1.0
-    }
-    touchpad {
-        tap true
-        tap-button-map "left-right"
-        drag true
-        drag-lock false
-        natural-scroll true
-        accel-profile "flat"
-        sensitivity 0.5
-    }
 }
 
 // Output settings
 output {
     // Auto-configure outputs
-    // scale 1
-    // transform "normal"
 }
 
 // Window management
-// ChromeOS-style: windows tile by default, overview with Super+A
 window {
-    // Default layout: tiling
     default-column-width 0.6
     default-column-width-min 0.3
     default-column-width-max 0.85
 
-    // Gaps
     gap 4
     strut 4
 
-    // Border
     border-width 2
     border-active-color "#4285f4"
     border-inactive-color "#3c4043"
     border-urgent-color "#ea4335"
 
-    // Focus follows mouse
     focus-follows-mouse false
     click-to-focus true
 
-    // Floating windows
     floating-width 0.7
     floating-height 0.7
     floating-min-width 400
@@ -64,17 +41,13 @@ window {
 
 // Workspaces
 workspaces {
-    // Number of workspaces
     count 4
-    // Name format
     name-format "{idx}"
-    // Focus new workspace on creation
     focus-new true
 }
 
 // Keys - ChromeOS style bindings
 keys {
-    // Mod key: Super (Windows key)
     mod "Super"
 
     // Terminal
@@ -92,7 +65,7 @@ keys {
         close_window
     }
 
-    // Focus navigation (vim-style + arrows)
+    // Focus navigation
     bind "H" {
         focus_window_left
     }
@@ -103,18 +76,6 @@ keys {
         focus_window_up
     }
     bind "L" {
-        focus_window_right
-    }
-    bind "Left" {
-        focus_window_left
-    }
-    bind "Down" {
-        focus_window_down
-    }
-    bind "Up" {
-        focus_window_up
-    }
-    bind "Right" {
         focus_window_right
     }
 
@@ -129,18 +90,6 @@ keys {
         move_window_up
     }
     bind "Shift+L" {
-        move_window_right
-    }
-    bind "Shift+Left" {
-        move_window_left
-    }
-    bind "Shift+Down" {
-        move_window_down
-    }
-    bind "Shift+Up" {
-        move_window_up
-    }
-    bind "Shift+Right" {
         move_window_right
     }
 
@@ -181,72 +130,15 @@ keys {
     bind "4" {
         focus_workspace 4
     }
-    bind "Shift+1" {
-        move_window_to_workspace 1
-    }
-    bind "Shift+2" {
-        move_window_to_workspace 2
-    }
-    bind "Shift+3" {
-        move_window_to_workspace 3
-    }
-    bind "Shift+4" {
-        move_window_to_workspace 4
-    }
 
     // Overview (ChromeOS: Super+A)
     bind "A" {
         toggle_overview
     }
 
-    // Screenshot (ChromeOS: Ctrl+ShowWindows / Super+Shift+S)
-    bind "Shift+S" {
-        spawn "grimblast save area"
-    }
-    bind "Control+Shift+S" {
-        spawn "grimblast copy area"
-    }
-    bind "Print" {
-        spawn "grimblast save screen"
-    }
-
-    // Volume/brightness
-    bind "XF86AudioRaiseVolume" {
-        spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"
-    }
-    bind "XF86AudioLowerVolume" {
-        spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-    }
-    bind "XF86AudioMute" {
-        spawn "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-    }
-    bind "XF86MonBrightnessUp" {
-        spawn "brightnessctl set 10%+"
-    }
-    bind "XF86MonBrightnessDown" {
-        spawn "brightnessctl set 10%-"
-    }
-
-    // Power menu
-    bind "Shift+Escape" {
-        spawn "wlogout"
-    }
-
     // Reload config
     bind "Shift+R" {
         reload_config
-    }
-}
-
-// Mouse bindings
-mouse {
-    // Move window with Super+LeftClick
-    bind "Super+Left" {
-        move_window
-    }
-    // Resize window with Super+RightClick
-    bind "Super+Right" {
-        resize_window
     }
 }
 
@@ -257,33 +149,10 @@ animations {
     easing "ease-out"
 }
 
-// Autostart
-autostart {
-    // Start Dux shell
-    command "dux"
-    // Start polkit agent
-    command "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-    // Start nm-applet
-    command "nm-applet --indicator"
-    // Start blueman
-    command "blueman-applet"
-    // Start power manager
-    command "xfce4-power-manager"
-}
-
 // Layouts
 layout {
-    // Default to tiling
     default "column"
-    // Allow fallback to floating
     fallback "floating"
-}
-
-// Input method
-input-method {
-    enable true
-    // fcitx5 or ibus
-    command "fcitx5 -d"
 }
 
 // Idle
