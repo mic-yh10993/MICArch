@@ -28,7 +28,7 @@ PASSWORD_HASH='$6$randomsalt$kz13H3CCzz96l3ekbWXBI4LK/mfF4DJXUsOspAY9Iyi.PtcOYdV
 
 # Append micarch user to /etc/passwd (if not already present)
 grep -q "^${USERNAME}:" /etc/passwd 2>/dev/null || \
-    echo "${USERNAME}:x:${USER_ID}:${GROUP_ID}:micarch live user:/home/${USERNAME}:/bin/fish" >> /etc/passwd
+    echo "${USERNAME}:x:${USER_ID}:${GROUP_ID}:micarch live user:/home/${USERNAME}:/bin/bash" >> /etc/passwd
 
 # Append micarch user to /etc/shadow (if not already present)
 grep -q "^${USERNAME}:" /etc/shadow 2>/dev/null || \
@@ -37,6 +37,10 @@ grep -q "^${USERNAME}:" /etc/shadow 2>/dev/null || \
 # Append micarch group to /etc/group (if not already present)
 grep -q "^${USERNAME}:" /etc/group 2>/dev/null || \
     echo "${USERNAME}:x:${GROUP_ID}:" >> /etc/group
+
+# Append micarch to seat group for Wayland compositor seat access
+grep -q "^seat:" /etc/group 2>/dev/null || echo "seat:x:998:" >> /etc/group
+grep -q ":${USERNAME}$" /etc/group 2>/dev/null || sed -i "s/^seat:x:998:/seat:x:998:${USERNAME}/" /etc/group
 
 # Create home directory
 mkdir -p /home/${USERNAME}
@@ -64,15 +68,14 @@ ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/getty@tty1.ser
 ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/getty@ttyS0.service
 ln -sf /etc/systemd/system/getty@tty1.service /etc/systemd/system/getty.target.wants/getty@tty1.service
 
-# Configure graphical autostart for micarch user on tty1:
-# After autologin, start niri compositor (Wayland) on tty1.
-mkdir -p /home/$USERNAME/.config/autostart
-cat > /home/$USERNAME/.config/autostart/niri.desktop << EOF
-[Desktop Entry]
-Type=Application
-Name=Niri
-Exec=niri
-OnlyShowIn=wayland;
+# Configure niri autostart on tty1 via .bash_profile:
+# After autologin, start niri Wayland compositor on tty1 (if running on tty1).
+mkdir -p /home/$USERNAME/.config
+cat > /home/$USERNAME/.bash_profile << 'EOF'
+# Start niri on tty1 after autologin (Wayland compositor)
+if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+    exec niri
+fi
 EOF
 chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
 

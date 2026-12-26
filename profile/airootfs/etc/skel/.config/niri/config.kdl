@@ -78,84 +78,176 @@ keys {
     mod "Super"
 
     // Terminal
-    bind "Return" { Spawn "foot" }
+    bind "Return" {
+        spawn "foot"
+    }
 
     // Application launcher (ChromeOS style: Super+Space)
-    bind "Space" { Spawn "fuzzel" }
+    bind "Space" {
+        spawn "fuzzel"
+    }
 
     // Close window
-    bind "Q" { CloseWindow }
+    bind "Q" {
+        close_window
+    }
 
     // Focus navigation (vim-style + arrows)
-    bind "H" { FocusWindowLeft }
-    bind "J" { FocusWindowDown }
-    bind "K" { FocusWindowUp }
-    bind "L" { FocusWindowRight }
-    bind "Left" { FocusWindowLeft }
-    bind "Down" { FocusWindowDown }
-    bind "Up" { FocusWindowUp }
-    bind "Right" { FocusWindowRight }
+    bind "H" {
+        focus_window_left
+    }
+    bind "J" {
+        focus_window_down
+    }
+    bind "K" {
+        focus_window_up
+    }
+    bind "L" {
+        focus_window_right
+    }
+    bind "Left" {
+        focus_window_left
+    }
+    bind "Down" {
+        focus_window_down
+    }
+    bind "Up" {
+        focus_window_up
+    }
+    bind "Right" {
+        focus_window_right
+    }
 
     // Move windows
-    bind "Shift+H" { MoveWindowLeft }
-    bind "Shift+J" { MoveWindowDown }
-    bind "Shift+K" { MoveWindowUp }
-    bind "Shift+L" { MoveWindowRight }
-    bind "Shift+Left" { MoveWindowLeft }
-    bind "Shift+Down" { MoveWindowDown }
-    bind "Shift+Up" { MoveWindowUp }
-    bind "Shift+Right" { MoveWindowRight }
+    bind "Shift+H" {
+        move_window_left
+    }
+    bind "Shift+J" {
+        move_window_down
+    }
+    bind "Shift+K" {
+        move_window_up
+    }
+    bind "Shift+L" {
+        move_window_right
+    }
+    bind "Shift+Left" {
+        move_window_left
+    }
+    bind "Shift+Down" {
+        move_window_down
+    }
+    bind "Shift+Up" {
+        move_window_up
+    }
+    bind "Shift+Right" {
+        move_window_right
+    }
 
     // Resize windows
-    bind "Control+H" { ResizeWindowLeft 50 }
-    bind "Control+J" { ResizeWindowDown 50 }
-    bind "Control+K" { ResizeWindowUp 50 }
-    bind "Control+L" { ResizeWindowRight 50 }
+    bind "Control+H" {
+        resize_window_left 50
+    }
+    bind "Control+J" {
+        resize_window_down 50
+    }
+    bind "Control+K" {
+        resize_window_up 50
+    }
+    bind "Control+L" {
+        resize_window_right 50
+    }
 
     // Toggle floating
-    bind "F" { ToggleWindowFloating }
+    bind "F" {
+        toggle_window_floating
+    }
 
     // Toggle fullscreen
-    bind "F11" { ToggleWindowFullscreen }
+    bind "F11" {
+        toggle_window_fullscreen
+    }
 
     // Workspace switching
-    bind "1" { FocusWorkspace 1 }
-    bind "2" { FocusWorkspace 2 }
-    bind "3" { FocusWorkspace 3 }
-    bind "4" { FocusWorkspace 4 }
-    bind "Shift+1" { MoveWindowToWorkspace 1 }
-    bind "Shift+2" { MoveWindowToWorkspace 2 }
-    bind "Shift+3" { MoveWindowToWorkspace 3 }
-    bind "Shift+4" { MoveWindowToWorkspace 4 }
+    bind "1" {
+        focus_workspace 1
+    }
+    bind "2" {
+        focus_workspace 2
+    }
+    bind "3" {
+        focus_workspace 3
+    }
+    bind "4" {
+        focus_workspace 4
+    }
+    bind "Shift+1" {
+        move_window_to_workspace 1
+    }
+    bind "Shift+2" {
+        move_window_to_workspace 2
+    }
+    bind "Shift+3" {
+        move_window_to_workspace 3
+    }
+    bind "Shift+4" {
+        move_window_to_workspace 4
+    }
 
     // Overview (ChromeOS: Super+A)
-    bind "A" { ToggleOverview }
+    bind "A" {
+        toggle_overview
+    }
 
     // Screenshot (ChromeOS: Ctrl+ShowWindows / Super+Shift+S)
-    bind "Shift+S" { Spawn "grimblast save area" }
-    bind "Control+Shift+S" { Spawn "grimblast copy area" }
-    bind "Print" { Spawn "grimblast save screen" }
+    bind "Shift+S" {
+        spawn "grimblast save area"
+    }
+    bind "Control+Shift+S" {
+        spawn "grimblast copy area"
+    }
+    bind "Print" {
+        spawn "grimblast save screen"
+    }
 
     // Volume/brightness
-    bind "XF86AudioRaiseVolume" { Spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" }
-    bind "XF86AudioLowerVolume" { Spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" }
-    bind "XF86AudioMute" { Spawn "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" }
-    bind "XF86MonBrightnessUp" { Spawn "brightnessctl set 10%+" }
-    bind "XF86MonBrightnessDown" { Spawn "brightnessctl set 10%-" }
+    bind "XF86AudioRaiseVolume" {
+        spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"
+    }
+    bind "XF86AudioLowerVolume" {
+        spawn "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+    }
+    bind "XF86AudioMute" {
+        spawn "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    }
+    bind "XF86MonBrightnessUp" {
+        spawn "brightnessctl set 10%+"
+    }
+    bind "XF86MonBrightnessDown" {
+        spawn "brightnessctl set 10%-"
+    }
 
     // Power menu
-    bind "Shift+Escape" { Spawn "wlogout" }
+    bind "Shift+Escape" {
+        spawn "wlogout"
+    }
 
     // Reload config
-    bind "Shift+R" { ReloadConfig }
+    bind "Shift+R" {
+        reload_config
+    }
 }
 
 // Mouse bindings
 mouse {
     // Move window with Super+LeftClick
-    bind "Super+Left" { MoveWindow }
+    bind "Super+Left" {
+        move_window
+    }
     // Resize window with Super+RightClick
-    bind "Super+Right" { ResizeWindow }
+    bind "Super+Right" {
+        resize_window
+    }
 }
 
 // Animations
