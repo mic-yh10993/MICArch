@@ -18,18 +18,30 @@ mkinitcpio -P || true
 # Created both here and as a static overlay file in airootfs/etc/systemd/system/.
 ln -sf /dev/null /etc/systemd/system/systemd-firstboot.service
 
-# Pre-create the micarch live user at build time (NOT first-boot) so that
-# getty autologin can find the user immediately on first boot.
-# This fixes "User not known to the underlying authentication module" error.
+# Pre-create the micarch live user at build time by directly writing to /etc/passwd,
+# /etc/shadow, /etc/group. This is more reliable than useradd in the archiso chroot
+# environment, where useradd may not persist correctly to the squashfs.
 USERNAME="micarch"
-PASSWORD="micarch"
-GROUPS="wheel,network,video,audio,storage,optical,power,lp,scanner,log,sys,adm"
+USER_ID="1000"
+GROUP_ID="1000"
+PASSWORD_HASH='$6$randomsalt$kz13H3CCzz96l3ekbWXBI4LK/mfF4DJXUsOspAY9Iyi.PtcOYdV.UAkN7Y6gRs7BfBLpmfr3xXO37ZGtsOMc80'
 
-if ! id "$USERNAME" &>/dev/null; then
-    useradd -m -G "$GROUPS" -s /bin/fish "$USERNAME"
-    echo "$USERNAME:$PASSWORD" | chpasswd
-    echo "Created user: $USERNAME"
-fi
+# Append micarch user to /etc/passwd (if not already present)
+grep -q "^${USERNAME}:" /etc/passwd 2>/dev/null || \
+    echo "${USERNAME}:x:${USER_ID}:${GROUP_ID}:micarch live user:/home/${USERNAME}:/bin/fish" >> /etc/passwd
+
+# Append micarch user to /etc/shadow (if not already present)
+grep -q "^${USERNAME}:" /etc/shadow 2>/dev/null || \
+    echo "${USERNAME}:${PASSWORD_HASH}:19641:0:99999:7:::" >> /etc/shadow
+
+# Append micarch group to /etc/group (if not already present)
+grep -q "^${USERNAME}:" /etc/group 2>/dev/null || \
+    echo "${USERNAME}:x:${GROUP_ID}:" >> /etc/group
+
+# Create home directory
+mkdir -p /home/${USERNAME}
+chown -R ${USER_ID}:${GROUP_ID} /home/${USERNAME}
+chmod 755 /home/${USERNAME}
 
 # Configure tty1 autologin (build-time, user exists now)
 mkdir -p /etc/systemd/system/getty@tty1.service.d
