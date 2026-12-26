@@ -1,18 +1,7 @@
 // Niri configuration for MICArch - ChromeOS-style tiling Wayland compositor
 
-// Input settings
-input {
-    keyboard {
-        xkb-layout "us"
-        xkb-variant ""
-        xkb-options "caps:escape,compose:ralt"
-        repeat-rate 25
-        repeat-delay 300
-    }
-}
-
 // Output settings
-output {
+output "eDP-1" {
     // Auto-configure outputs
 }
 
@@ -55,7 +44,7 @@ keys {
         spawn "foot"
     }
 
-    // Application launcher (ChromeOS style: Super+Space)
+    // Application launcher
     bind "Space" {
         spawn "fuzzel"
     }
@@ -131,7 +120,7 @@ keys {
         focus_workspace 4
     }
 
-    // Overview (ChromeOS: Super+A)
+    // Overview
     bind "A" {
         toggle_overview
     }
