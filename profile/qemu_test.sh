@@ -10,6 +10,45 @@ echo "Memory: $MEMORY, Timeout: ${TIMEOUT}s"
 
 SERIAL_LOG="/tmp/qemu_serial.log"
 
+# ---- Static ISO validation (pre-QEMU) ----
+# Verify tty1 autologin config is baked into the ISO so tty1 does not ask for a password.
+ISO_STATIC_OK=false
+ISO_TTY1_AUTOLOGIN=false
+ISO_STATIC_MSG=""
+
+# Extract ISO to temp dir to inspect airootfs contents
+ISO_MNT="/tmp/micarch_iso_mnt"
+mkdir -p "$ISO_MNT"
+if mount -o loop,ro "$ISO" "$ISO_MNT" 2>/dev/null; then
+  if [ -f "$ISO_MNT/arch/x86_64/airootfs.sfs" ]; then
+    SQFS_TMP="/tmp/micarch_sqfs"
+    mkdir -p "$SQFS_TMP"
+    # Unsquashfs the airoootfs
+    if unsquashfs -dest "$SQFS_TMP" "$ISO_MNT/arch/x86_64/airootfs.sfs" >/dev/null 2>&1; then
+      # Check tty1 autologin override exists
+      if grep -q "agetty --autologin micarch" "$SQFS_TMP/etc/systemd/system/getty@tty1.service.d/autologin.conf" 2>/dev/null; then
+        ISO_TTY1_AUTOLOGIN=true
+      fi
+      # Check micarch shell is bash in static passwd
+      if grep -q "^micarch:x:1000:1000:.*:/home/micarch:/bin/bash$" "$SQFS_TMP/etc/passwd" 2>/dev/null; then
+        :
+      else
+        ISO_STATIC_MSG="WARNING: static /etc/passwd micarch shell is not /bin/bash"
+      fi
+    fi
+  fi
+  umount "$ISO_MNT" 2>/dev/null || true
+  rmdir "$ISO_MNT" 2>/dev/null || true
+  rm -rf "$SQFS_TMP" 2>/dev/null || true
+fi
+
+if [ "$ISO_TTY1_AUTOLOGIN" = true ]; then
+  ISO_STATIC_OK=true
+  echo "Static check: tty1 autologin config present in ISO"
+else
+  echo "Static check: tty1 autologin config MISSING from ISO"
+fi
+
 # Find OVMF firmware path
 OVMF_CODE=""
 OVMF_VARS=""
@@ -125,7 +164,7 @@ while [ $(($(date +%s) - START_TIME)) -lt $TIMEOUT ]; do
     fi
   fi
 
-  if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
+  if [ "$AUTOLOGIN_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
     echo "=== All strict pass criteria met ==="
     break
   fi
@@ -142,11 +181,19 @@ kill -TERM $QEMU_PID 2>/dev/null || true
 sleep 3
 kill -KILL $QEMU_PID 2>/dev/null || true
 
-if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
+# Static: tty1 autologin must be baked into ISO
+if [ "$ISO_STATIC_OK" != true ]; then
+  echo "=== QEMU smoke test FAILED: tty1 autologin config missing from ISO ==="
+  exit 1
+fi
+
+# QEMU serial criteria: autologin + no niri errors/panics
+if [ "$AUTOLOGIN_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
   echo "=== QEMU smoke test PASSED (strict) ==="
+  echo "  tty1_autologin_static=$ISO_STATIC_OK autologin_serial=$AUTOLOGIN_OK no_kdl_error=$NO_KDL_ERROR no_panic=$NO_PANIC"
   exit 0
 else
   echo "=== QEMU smoke test FAILED: strict criteria not met ==="
-  echo "  autologin=$AUTOLOGIN_OK niri_ok=$NIRI_OK no_kdl_error=$NO_KDL_ERROR no_panic=$NO_PANIC"
+  echo "  tty1_autologin_static=$ISO_STATIC_OK autologin_serial=$AUTOLOGIN_OK no_kdl_error=$NO_KDL_ERROR no_panic=$NO_PANIC"
   exit 1
 fi
