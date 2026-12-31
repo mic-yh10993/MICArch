@@ -118,7 +118,7 @@ QEMU_ARGS=(
   -cpu host
   -smp 2
   -vga stdio
-  -display sdl,gl=off
+  -display vnc=:0
   -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
   -cdrom "$ISO"
   -serial file:"$SERIAL_LOG"
