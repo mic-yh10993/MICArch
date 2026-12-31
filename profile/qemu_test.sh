@@ -11,9 +11,7 @@ echo "Memory: $MEMORY, Timeout: ${TIMEOUT}s"
 
 SERIAL_LOG="/tmp/qemu_serial.log"
 QMP_SOCK="/tmp/qmp.sock"
-SCREEN_PID=""
 
-# Clean previous screenshots
 rm -rf "$SCREEN_DIR"
 mkdir -p "$SCREEN_DIR"
 
@@ -52,36 +50,12 @@ fi
 echo "Using OVMF_CODE: $OVMF_CODE"
 echo "Using OVMF_VARS: $OVMF_VARS"
 
-# QMP screendump helper: send a QMP command via unix socket
-qmp_cmd() {
-  local cmd="$1"
-  python3 -c "
-import socket,json,sys
-s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
-try:
-    s.connect('$QMP_SOCK')
-    s.sendall(b'{"execute":"'$cmd'"}' + b'\n')
-    data=b''
-    while True:
-        chunk=s.recv(4096)
-        if not chunk:
-            break
-        data+=chunk
-    print(data.decode(errors='ignore'))
-except Exception as e:
-    print('QMP_ERROR:'+str(e),file=sys.stderr)
-finally:
-    s.close()
-" 2>/dev/null || true
-}
-
+# QMP screendump via unix socket (works with -display none headless)
 take_screenshot() {
   local ts="$1"
   local out="$SCREEN_DIR/screen-${ts}.png"
-  qmp_cmd "screendump" > /dev/null 2>&1 || true
-  # screendump writes to filename argument; we need to pass filename
   python3 -c "
-import socket,json,sys,os
+import socket,json
 s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
 try:
     s.connect('$QMP_SOCK')
@@ -93,8 +67,8 @@ try:
         if not chunk:
             break
         data+=chunk
-except Exception as e:
-    print('QMP_ERROR:'+str(e),file=sys.stderr)
+except Exception:
+    pass
 finally:
     s.close()
 " 2>/dev/null || true
@@ -103,7 +77,7 @@ finally:
   fi
 }
 
-# Screenshot loop in background
+# Background screenshot loop
 (
   while true; do
     take_screenshot "$(date +%s%N)"
@@ -118,7 +92,7 @@ QEMU_ARGS=(
   -cpu host
   -smp 2
   -vga stdio
-  -display vnc=:0
+  -display none
   -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
   -cdrom "$ISO"
   -serial file:"$SERIAL_LOG"
@@ -139,7 +113,6 @@ fi
 echo "Starting QEMU..."
 qemu-system-x86_64 "${QEMU_ARGS[@]}" 2>&1
 
-# Wait a moment for QEMU to daemonize and write pidfile
 sleep 3
 
 if [ -f /tmp/qemu.pid ]; then
@@ -170,10 +143,6 @@ while [ $(($(date +%s) - START_TIME)) -lt $TIMEOUT ]; do
     if grep -q "micarch (automatic login)" "$SERIAL_LOG" 2>/dev/null; then
       AUTOLOGIN_OK=true
       echo "Detected: autologin successful"
-    fi
-
-    if grep -q "User not known to the underlying authentication module" "$SERIAL_LOG" 2>/dev/null; then
-      echo "WARNING: authentication module error detected"
     fi
 
     if grep -q "Reached target Graphical Interface" "$SERIAL_LOG" 2>/dev/null; then
@@ -218,13 +187,11 @@ kill -TERM $QEMU_PID 2>/dev/null || true
 sleep 3
 kill -KILL $QEMU_PID 2>/dev/null || true
 
-# Upload screenshots as artifacts via workflow (handled by actions/upload-artifact)
 if [ -d "$SCREEN_DIR" ]; then
   echo "=== Screenshots captured ==="
   ls -la "$SCREEN_DIR/" | head -20
 fi
 
-# Strict evaluation
 if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
   echo "=== QEMU smoke test PASSED (strict) ==="
   exit 0
