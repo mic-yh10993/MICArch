@@ -4,11 +4,18 @@ set -euo pipefail
 ISO="$1"
 MEMORY="${2:-2G}"
 TIMEOUT="${3:-300}"
+SCREEN_DIR="/tmp/qemu_screens"
 
 echo "Booting ISO: $ISO"
 echo "Memory: $MEMORY, Timeout: ${TIMEOUT}s"
 
 SERIAL_LOG="/tmp/qemu_serial.log"
+QMP_SOCK="/tmp/qmp.sock"
+SCREEN_PID=""
+
+# Clean previous screenshots
+rm -rf "$SCREEN_DIR"
+mkdir -p "$SCREEN_DIR"
 
 # Find OVMF firmware path
 OVMF_CODE=""
@@ -45,15 +52,77 @@ fi
 echo "Using OVMF_CODE: $OVMF_CODE"
 echo "Using OVMF_VARS: $OVMF_VARS"
 
+# QMP screendump helper: send a QMP command via unix socket
+qmp_cmd() {
+  local cmd="$1"
+  python3 -c "
+import socket,json,sys
+s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+try:
+    s.connect('$QMP_SOCK')
+    s.sendall(b'{"execute":"'$cmd'"}' + b'\n')
+    data=b''
+    while True:
+        chunk=s.recv(4096)
+        if not chunk:
+            break
+        data+=chunk
+    print(data.decode(errors='ignore'))
+except Exception as e:
+    print('QMP_ERROR:'+str(e),file=sys.stderr)
+finally:
+    s.close()
+" 2>/dev/null || true
+}
+
+take_screenshot() {
+  local ts="$1"
+  local out="$SCREEN_DIR/screen-${ts}.png"
+  qmp_cmd "screendump" > /dev/null 2>&1 || true
+  # screendump writes to filename argument; we need to pass filename
+  python3 -c "
+import socket,json,sys,os
+s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+try:
+    s.connect('$QMP_SOCK')
+    cmd={\"execute\":\"screendump\",\"arguments\":{\"filename\":\"$out\"}}
+    s.sendall((json.dumps(cmd)+'\n').encode())
+    data=b''
+    while True:
+        chunk=s.recv(4096)
+        if not chunk:
+            break
+        data+=chunk
+except Exception as e:
+    print('QMP_ERROR:'+str(e),file=sys.stderr)
+finally:
+    s.close()
+" 2>/dev/null || true
+  if [ -f "$out" ]; then
+    echo "Screenshot saved: $out"
+  fi
+}
+
+# Screenshot loop in background
+(
+  while true; do
+    take_screenshot "$(date +%s%N)"
+    sleep 5
+  done
+) &
+SCREEN_PID=$!
+
 QEMU_ARGS=(
   -enable-kvm
   -m "$MEMORY"
   -cpu host
   -smp 2
+  -vga stdio
+  -display sdl,gl=off
   -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
   -cdrom "$ISO"
-  -display none
   -serial file:"$SERIAL_LOG"
+  -qmp unix:"$QMP_SOCK,server,nowait"
   -device virtio-rng-pci
   -netdev user,id=net0
   -device virtio-net-pci,netdev=net0
@@ -71,12 +140,13 @@ echo "Starting QEMU..."
 qemu-system-x86_64 "${QEMU_ARGS[@]}" 2>&1
 
 # Wait a moment for QEMU to daemonize and write pidfile
-sleep 2
+sleep 3
 
 if [ -f /tmp/qemu.pid ]; then
   QEMU_PID=$(cat /tmp/qemu.pid)
 else
   echo "ERROR: QEMU failed to start (no pidfile)"
+  kill $SCREEN_PID 2>/dev/null || true
   exit 1
 fi
 
@@ -97,14 +167,13 @@ while [ $(($(date +%s) - START_TIME)) -lt $TIMEOUT ]; do
   fi
 
   if [ -f "$SERIAL_LOG" ]; then
-    # Strict pass criteria
     if grep -q "micarch (automatic login)" "$SERIAL_LOG" 2>/dev/null; then
       AUTOLOGIN_OK=true
       echo "Detected: autologin successful"
     fi
 
-    if ! grep -q "User not known to the underlying authentication module" "$SERIAL_LOG" 2>/dev/null; then
-      :
+    if grep -q "User not known to the underlying authentication module" "$SERIAL_LOG" 2>/dev/null; then
+      echo "WARNING: authentication module error detected"
     fi
 
     if grep -q "Reached target Graphical Interface" "$SERIAL_LOG" 2>/dev/null; then
@@ -131,7 +200,6 @@ while [ $(($(date +%s) - START_TIME)) -lt $TIMEOUT ]; do
     fi
   fi
 
-  # Strict: all conditions must be met
   if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
     echo "=== All strict pass criteria met ==="
     break
@@ -145,9 +213,16 @@ if [ -f "$SERIAL_LOG" ]; then
   tail -200 "$SERIAL_LOG"
 fi
 
+kill $SCREEN_PID 2>/dev/null || true
 kill -TERM $QEMU_PID 2>/dev/null || true
 sleep 3
 kill -KILL $QEMU_PID 2>/dev/null || true
+
+# Upload screenshots as artifacts via workflow (handled by actions/upload-artifact)
+if [ -d "$SCREEN_DIR" ]; then
+  echo "=== Screenshots captured ==="
+  ls -la "$SCREEN_DIR/" | head -20
+fi
 
 # Strict evaluation
 if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then

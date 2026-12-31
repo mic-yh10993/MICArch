@@ -1,5 +1,4 @@
-# MICArch packages - Lightweight Live ISO
-# Minimal set for Niri Wayland desktop on low-end devices
+# MICArch packages - Minimal Live ISO (Niri Wayland, no X11, no GUI toolkits)
 
 base
 linux
@@ -17,27 +16,12 @@ wayland-protocols
 wayland-utils
 mesa
 libinput
-libadwaita
-gtk3
-gtk4
-pipewire
-pipewire-pulse
-alsa-utils
 sudo
 vim
 wget
 curl
 git
 noto-fonts
-noto-fonts-cjk
-ttf-dejavu
-ttf-liberation
-xf86-input-libinput
-xf86-video-vesa
-xorg-server
-xorg-xwayland
-grub
-efibootmgr
 dosfstools
 ntfs-3g
 exfatprogs
@@ -51,15 +35,5 @@ syslinux
 reflector
 pacman-contrib
 bash-completion
-zsh
-fish
-htop
-fastfetch
 unzip
 zip
-acpi
-acpid
-bluez
-bluez-utils
-tlp
-upower
