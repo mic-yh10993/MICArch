@@ -49,8 +49,12 @@ ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/getty@tty1.ser
 ln -sf /etc/systemd/system/getty@tty1.service /etc/systemd/system/getty.target.wants/getty@tty1.service
 ln -sf /etc/systemd/system/getty@tty1.service /etc/systemd/system/graphical.target.wants/getty@tty1.service
 
+# Reload systemd so autologin override takes effect on first boot
+systemctl daemon-reload 2>/dev/null || true
+
 # Configure niri autostart on tty1 via .bash_profile:
-# Stop getty@tty1 first so niri can claim the TTY, then start niri.
+# Autologin already started bash on tty1; just launch niri.
+# If niri fails (no DRM seat), stay on shell so we do NOT drop to a password prompt.
 mkdir -p /home/$USERNAME/.config
 cat > /home/$USERNAME/.bash_profile << 'EOF'
 # MICArch .bash_profile - start niri only on tty1 (graphical session)
@@ -59,8 +63,6 @@ cat > /home/$USERNAME/.bash_profile << 'EOF'
 if [ -z "$DISPLAY" ] && [ "$(tty 2>/dev/null)" = "/dev/tty1" ]; then
     export XDG_RUNTIME_DIR=/run/user/1000
     export WLR_LIBINPUT_NO_DEVICES=1
-    # Release the TTY from getty so niri can claim it
-    sudo systemctl stop getty@tty1.service 2>/dev/null || true
     echo "MICARCH_NIRI_STARTED_ON_TTY1" > /dev/ttyS0 2>/dev/null || true
     # Start niri; if it fails (e.g. no DRM seat), stay on shell so we do NOT
     # drop back to a getty login prompt that asks for a password.
