@@ -50,7 +50,6 @@ QEMU_ARGS=(
   -m "$MEMORY"
   -cpu host
   -smp 2
-  -vga stdio
   -display none
   -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
   -cdrom "$ISO"
