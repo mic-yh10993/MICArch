@@ -4,16 +4,11 @@ set -euo pipefail
 ISO="$1"
 MEMORY="${2:-2G}"
 TIMEOUT="${3:-300}"
-SCREEN_DIR="/tmp/qemu_screens"
 
 echo "Booting ISO: $ISO"
 echo "Memory: $MEMORY, Timeout: ${TIMEOUT}s"
 
 SERIAL_LOG="/tmp/qemu_serial.log"
-QMP_SOCK="/tmp/qmp.sock"
-
-rm -rf "$SCREEN_DIR"
-mkdir -p "$SCREEN_DIR"
 
 # Find OVMF firmware path
 OVMF_CODE=""
@@ -50,42 +45,6 @@ fi
 echo "Using OVMF_CODE: $OVMF_CODE"
 echo "Using OVMF_VARS: $OVMF_VARS"
 
-# QMP screendump via unix socket (works with -display none headless)
-take_screenshot() {
-  local ts="$1"
-  local out="$SCREEN_DIR/screen-${ts}.png"
-  python3 -c "
-import socket,json
-s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
-try:
-    s.connect('$QMP_SOCK')
-    cmd={\"execute\":\"screendump\",\"arguments\":{\"filename\":\"$out\"}}
-    s.sendall((json.dumps(cmd)+'\n').encode())
-    data=b''
-    while True:
-        chunk=s.recv(4096)
-        if not chunk:
-            break
-        data+=chunk
-except Exception:
-    pass
-finally:
-    s.close()
-" 2>/dev/null || true
-  if [ -f "$out" ]; then
-    echo "Screenshot saved: $out"
-  fi
-}
-
-# Background screenshot loop
-(
-  while true; do
-    take_screenshot "$(date +%s%N)"
-    sleep 5
-  done
-) &
-SCREEN_PID=$!
-
 QEMU_ARGS=(
   -enable-kvm
   -m "$MEMORY"
@@ -96,7 +55,6 @@ QEMU_ARGS=(
   -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
   -cdrom "$ISO"
   -serial file:"$SERIAL_LOG"
-  -qmp unix:"$QMP_SOCK,server,nowait"
   -device virtio-rng-pci
   -netdev user,id=net0
   -device virtio-net-pci,netdev=net0
@@ -119,7 +77,6 @@ if [ -f /tmp/qemu.pid ]; then
   QEMU_PID=$(cat /tmp/qemu.pid)
 else
   echo "ERROR: QEMU failed to start (no pidfile)"
-  kill $SCREEN_PID 2>/dev/null || true
   exit 1
 fi
 
@@ -182,15 +139,9 @@ if [ -f "$SERIAL_LOG" ]; then
   tail -200 "$SERIAL_LOG"
 fi
 
-kill $SCREEN_PID 2>/dev/null || true
 kill -TERM $QEMU_PID 2>/dev/null || true
 sleep 3
 kill -KILL $QEMU_PID 2>/dev/null || true
-
-if [ -d "$SCREEN_DIR" ]; then
-  echo "=== Screenshots captured ==="
-  ls -la "$SCREEN_DIR/" | head -20
-fi
 
 if [ "$AUTOLOGIN_OK" = true ] && [ "$NIRI_OK" = true ] && [ "$NO_KDL_ERROR" = true ] && [ "$NO_PANIC" = true ]; then
   echo "=== QEMU smoke test PASSED (strict) ==="
